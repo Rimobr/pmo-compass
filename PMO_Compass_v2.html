@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.113.18'
+  version: '2.113.19'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -4422,6 +4422,7 @@ const Auth = (() => {
     if(noLogin) { const ob = document.getElementById('modal-onboarding'); if(ob) ob.classList.add('hidden'); }
     // Sem login o conteúdo fica inerte (nem o teclado alcança o que está atrás da tela de entrada)
     Array.from(document.body.children).filter(el => el.id !== 'login-gate' && !el.classList.contains('modal-ov') && !['SCRIPT','STYLE','LINK'].includes(el.tagName)).forEach(el => { el.inert = noLogin; });
+    if(noLogin && !document.querySelector('.modal-ov:not(.hidden)') && (!document.activeElement || document.activeElement === document.body)) { const b = document.querySelector('#login-gate .btn-acc'); if(b) b.focus(); }
     document.body.setAttribute('data-can', grantedScopes().join(' '));
     if(typeof Compass !== 'undefined' && Compass.paint) Compass.paint();
     const ava = document.getElementById('tb-avatar');
@@ -4519,6 +4520,7 @@ const Auth = (() => {
     const passInp = document.getElementById('auth-f-password'); if(passInp) passInp.value = '';
 
     document.getElementById('modal-auth').classList.remove('hidden');
+    if(!signedIn) setTimeout(() => { const f = [document.getElementById('auth-f-email'), document.getElementById('auth-f-name')].find(x => x && x.offsetParent !== null); if(f) f.focus(); }, 40);
   }
   function closeModal() { document.getElementById('modal-auth').classList.add('hidden'); }
 
@@ -23750,14 +23752,19 @@ const WBS = (() => {
     'f': 'repository','k': 'stakeholders', 'x': 'scope',
     'i': 'estimates', 'j': 'loop',      'z': 'wbs'
   };
+  // Atalhos de UMA letra só valem com a tela "solta": nada em foco, sem tela de entrada e sem janela aberta. Antes, o que se
+  // digitava esperando o campo de senha virava comando atrás da tela de entrada e ainda aparecia na tela (letra por letra).
+  let blockedAt = 0;
+  const busy = e => document.body.classList.contains('no-login') || !!document.querySelector('.modal-ov:not(.hidden)') || (e.target !== document.body && e.target !== document.documentElement);
   document.addEventListener('keydown', function(e) {
-    // Only fire if not in an input
-    if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
-    if(e.metaKey || e.ctrlKey || e.altKey) return;
-    const page = shortcuts[e.key.toLowerCase()];
-    if(page) { R.go(page); T.show('Navegando para ' + page + ' (' + e.key + ')'); }
-    if(e.key === '?') {
-      T.show('Atalhos: D=Dashboard E=Decisões B=Burnout R=Colaboradores W=What-If L=Lições A=Atas T=Trilha P=Report C=Chat', 5000);
+    if(e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if(busy(e)) { blockedAt = Date.now(); return; }
+    // logo depois de uma janela ou campo, as teclas que "sobram" da digitação também não valem
+    if(Date.now() - blockedAt < 1500) { blockedAt = Date.now(); return; }
+    const page = shortcuts[String(e.key).toLowerCase()];
+    if(page) R.go(page); // a própria tela mostra para onde foi; nunca se repete na tela a tecla digitada
+    else if(e.key === '?') {
+      T.show('Atalhos (com nada em foco): D=Dashboard E=Decisões B=Burnout R=Colaboradores W=What-If L=Lições A=Atas T=Trilha P=Report C=Chat', 5000);
     }
   });
 })();
@@ -23791,14 +23798,18 @@ const WBS = (() => {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstall = e;
-    setTimeout(() => {
+    let tries = 0;
+    const offer = () => {
+      if(!deferredInstall) return;
+      if(document.body.classList.contains('no-login') || document.querySelector('.modal-ov:not(.hidden)')) { if(++tries < 20) setTimeout(offer, 30000); return; }
       T.show(`💾 Instalar ${BRAND.name} como app? Clique aqui!`, 8000, async () => {
         if(!deferredInstall) return;
         deferredInstall.prompt();
         try { await deferredInstall.userChoice; } catch(e){}
         deferredInstall = null; // o prompt nativo só pode ser usado uma vez
       });
-    }, 3000);
+    };
+    setTimeout(offer, 3000);
   });
 })();
 </script>
