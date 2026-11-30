@@ -256,22 +256,20 @@ await pg.evaluate(`CardControl.evoClear()`); await pg.waitForTimeout(150);
 ok(await pg.evaluate(`document.getElementById('cc-per').value === 'd15' && document.getElementById('ev-proj').value === ''`), 'Abas: limpar os filtros da Evolução não mexe nos filtros dos Cards');
 await pg.evaluate(`CardControl.clearFilters()`); await pg.waitForTimeout(150);
 ok(await pg.evaluate(`document.getElementById('cc-per').value === 'now'`), 'Período: "Limpar Filtros" volta a Abertos agora');
-// Atalhos de uma letra: nunca com tela de entrada, janela aberta ou logo depois delas; sem mostrar a tecla (defeito de 29/11/2026)
+// Atalhos de uma letra foram removidos (decisão do dono, 29/11/2026): digitar fora de um campo não navega nem avisa; Ctrl+K segue
 const limpar = () => pg.evaluate(`document.querySelectorAll('.modal-ov').forEach(m => m.classList.add('hidden')); document.body.classList.remove('no-login'); document.querySelectorAll('[inert]').forEach(e => { e.inert = false; }); if (document.activeElement) document.activeElement.blur(); document.querySelectorAll('.toast').forEach(t => t.remove())`);
 const pagina = () => pg.evaluate(`document.querySelector('.page.on').id`);
-await limpar(); await pg.evaluate(`R.go('dashboard')`); await pg.waitForTimeout(1700); await limpar();
-await pg.evaluate(`document.getElementById('modal-session') && document.getElementById('modal-session').remove()`);
-await pg.keyboard.press('b'); await pg.waitForTimeout(250);
-ok((await pagina()) === 'p-burnout' && await pg.evaluate(`![...document.querySelectorAll('.toast')].some(t => /Navegando/.test(t.textContent))`), 'Atalhos: com nada em foco continuam valendo, sem aviso que repete a tecla', await pagina());
-await pg.evaluate(`Agile.openItem(); if (document.activeElement) document.activeElement.blur()`); await pg.keyboard.press('r'); await pg.waitForTimeout(200);
-ok((await pagina()) === 'p-burnout', 'Atalhos: com uma janela aberta não valem', await pagina());
-await limpar(); await pg.keyboard.press('r'); await pg.waitForTimeout(200);
-ok((await pagina()) === 'p-burnout', 'Atalhos: as teclas logo depois de uma janela não valem', await pagina());
-await pg.waitForTimeout(1700);
-await pg.evaluate(`document.body.classList.add('no-login'); if (document.activeElement) document.activeElement.blur()`);
-for (const k of ['r', 's', 'f', 'd']) await pg.keyboard.press(k);
-await pg.waitForTimeout(250);
-ok((await pagina()) === 'p-burnout' && await pg.evaluate(`document.querySelectorAll('.toast').length === 0`), 'Atalhos: com a tela de entrada nada navega e nenhum aviso aparece', await pagina());
+await limpar(); await pg.evaluate(`document.getElementById('modal-session') && document.getElementById('modal-session').remove(); R.go('dashboard')`); await pg.waitForTimeout(1700); await limpar();
+for (const k of ['d', 'b', 'r', 's', 'f', 'w', 'z', '?']) await pg.keyboard.press(k);
+await pg.waitForTimeout(300);
+ok((await pagina()) === 'p-dashboard' && await pg.evaluate(`document.querySelectorAll('.toast').length === 0 && !document.querySelector('script[data-module="core/keyboard"]')`), 'Atalhos: nenhuma letra navega nem gera aviso (o módulo foi removido)', await pagina());
+await pg.keyboard.press('Control+k'); await pg.waitForTimeout(250);
+ok(await pg.evaluate(`!document.getElementById('modal-cmdk').classList.contains('hidden')`), 'Atalhos: Ctrl+K continua abrindo a busca de telas');
+await limpar();
+await pg.evaluate(`document.body.classList.add('no-login')`); await pg.keyboard.press('Control+k'); await pg.waitForTimeout(200);
+ok(await pg.evaluate(`document.getElementById('modal-cmdk').classList.contains('hidden')`), 'Atalhos: Ctrl+K não abre por cima da tela de entrada');
+await limpar(); await pg.evaluate(`Agile.openItem(); if (document.activeElement) document.activeElement.blur()`); await pg.keyboard.press('Control+k'); await pg.waitForTimeout(200);
+ok(await pg.evaluate(`document.getElementById('modal-cmdk').classList.contains('hidden')`), 'Atalhos: Ctrl+K não abre por cima de outra janela');
 await limpar();
 // Janela de renovar a sessão em tela baixa: cronômetro visível (no cabeçalho), nada sobreposto e sem rolar sozinha
 await pg.setViewportSize({ width: 620, height: 420 });

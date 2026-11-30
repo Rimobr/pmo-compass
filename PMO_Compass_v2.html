@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.113.20'
+  version: '2.113.21'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -2034,8 +2034,8 @@ body.icons-failed i[data-fb]::before{
       <i class="ti ti-info-circle" style="font-size:13px"></i> <strong style="color:var(--t2)">Backup:</strong> o arquivo baixado contém WBS, decisões, repositório, equipe e stakeholders — inclusive nomes e indicadores de burnout. Recomendamos proteger com senha ao exportar. Por segurança, chaves de IA não são incluídas — configure-as de novo após restaurar em outro navegador.
     </div>
     <div style="margin-top:12px;padding:10px 12px;background:var(--s2);border-radius:var(--r8);font-size:11.5px;color:var(--t3)">
-      <i class="ti ti-keyboard" style="font-size:13px"></i> <strong style="color:var(--t2)">Atalhos:</strong>
-      D=Dashboard &nbsp;E=Decisões &nbsp;B=Burnout &nbsp;R=Colaboradores &nbsp;W=What-If &nbsp;L=Lições &nbsp;A=Atas &nbsp;T=Trilha &nbsp;P=Report &nbsp;C=Chat &nbsp;F=Repositório &nbsp;K=Stakeholders &nbsp;X=Scope &nbsp;I=Estimativas &nbsp;J=Loop &nbsp;Z=WBS &nbsp;?=Ajuda
+      <i class="ti ti-keyboard" style="font-size:13px"></i> <strong style="color:var(--t2)">Atalho:</strong>
+      Ctrl+K abre qualquer tela pela busca.
     </div>
   </div>
 
@@ -8807,7 +8807,8 @@ const CmdK = (() => {
     if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       const modal = document.getElementById('modal-cmdk');
-      if(modal.classList.contains('hidden')) open(); else close();
+      // nunca abre por cima da tela de entrada nem de outra janela (senha, sessão, confirmação)
+      if(!modal.classList.contains('hidden')) close(); else if(!document.body.classList.contains('no-login') && !document.querySelector('.modal-ov:not(.hidden)')) open();
       return;
     }
     const modal = document.getElementById('modal-cmdk');
@@ -11366,7 +11367,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
     // Na primeira visita o passo "conecte a IA" já está na janela de boas-vindas: não repete o aviso por cima do conteúdo
     if(!Store.hasKeyOrCloud()) { if(!Onboarding.willShow()) T.show('💡 Configure sua API Key em Configurações para habilitar a IA', 5000); }
-    else T.show(`✅ ${BRAND.name} — pressione ? para ver atalhos de teclado`, 4000);
   }, 800);
   console.log(`%c${BRAND.name} v${BRAND.version}\n%c18 módulos carregados\nArquitetura: cada <style/script data-module="..."> é um módulo independente`,'color:#4d8ef0;font-size:14px;font-weight:700','color:#8b949e;font-size:12px'); console.log('%c  41 módulos CSS/JS · 18 páginas · WBS + Loop + Stakeholders + Scope + Estimates + Repository\n  Atalhos de teclado: pressione ? para ver todos','color:#3fb950;font-size:11px');
 });
@@ -23738,35 +23738,6 @@ const WBS = (() => {
   function render() { ensureLoaded(); renderTree(); if(document.getElementById('wbs-table-view') && document.getElementById('wbs-table-view').style.display !== 'none') renderTable(); }
 
   return { toggle, setView, render, openAddModule, openEditModule, openAddTask, openEditTask, saveFromModal, deleteFromModal, closeModal, resetCache, updateExpectedNoteFromForm, useStatus, updateField, toggleTableFullscreen, openReplan, closeReplanModal, applyReplan, openAiSuggest, closeAiSuggestModal, generateAiSuggest, applyAiSuggest };
-})();
-</script>
-
-<!-- ■ MODULE: core/keyboard ─ Atalhos de teclado -->
-<script data-module="core/keyboard">
-(function(){
-  const shortcuts = {
-    'd': 'dashboard', 'e': 'decisions', 'b': 'burnout',
-    'r': 'resources', 'w': 'whatif',    'l': 'lessons',
-    'a': 'meetings',  't': 'trail',     'p': 'report',
-    'c': 'chat',      'o': 'portfolio', 's': 'settings',
-    'f': 'repository','k': 'stakeholders', 'x': 'scope',
-    'i': 'estimates', 'j': 'loop',      'z': 'wbs'
-  };
-  // Atalhos de UMA letra só valem com a tela "solta": nada em foco, sem tela de entrada e sem janela aberta. Antes, o que se
-  // digitava esperando o campo de senha virava comando atrás da tela de entrada e ainda aparecia na tela (letra por letra).
-  let blockedAt = 0;
-  const busy = e => document.body.classList.contains('no-login') || !!document.querySelector('.modal-ov:not(.hidden)') || (e.target !== document.body && e.target !== document.documentElement);
-  document.addEventListener('keydown', function(e) {
-    if(e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if(busy(e)) { blockedAt = Date.now(); return; }
-    // logo depois de uma janela ou campo, as teclas que "sobram" da digitação também não valem
-    if(Date.now() - blockedAt < 1500) { blockedAt = Date.now(); return; }
-    const page = shortcuts[String(e.key).toLowerCase()];
-    if(page) R.go(page); // a própria tela mostra para onde foi; nunca se repete na tela a tecla digitada
-    else if(e.key === '?') {
-      T.show('Atalhos (com nada em foco): D=Dashboard E=Decisões B=Burnout R=Colaboradores W=What-If L=Lições A=Atas T=Trilha P=Report C=Chat', 5000);
-    }
-  });
 })();
 </script>
 
