@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.113.19'
+  version: '2.113.20'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -17549,8 +17549,8 @@ const UpdateCheck = (() => {
 body[data-role] .ses-timer.warn,.ses-timer.warn{background:var(--amd);color:var(--amb);border-color:var(--ambb)}
 body[data-role] .ses-timer.crit,.ses-timer.crit{background:var(--rd);color:var(--red);border-color:var(--rb)}
 body[data-role] .ses-timer.warn,body[data-role] .ses-timer.crit{font-weight:800}
-.ses-count{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 2px}
-.ses-err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:6px}
+.ses-count{display:inline-block;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:6px;white-space:nowrap}
+.ses-err{color:var(--red);font-size:12.5px;margin-top:6px}.ses-err:empty{margin:0}
 </style>
 <script data-module="ui/session-guard">
 const SessionGuard = (() => {
@@ -17581,8 +17581,7 @@ const SessionGuard = (() => {
     if($('modal-session')) return;
     const d = document.createElement('div');
     d.className = 'modal-ov hidden'; d.id = 'modal-session'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'ses-title'); d.setAttribute('aria-describedby', 'ses-msg');
-    d.innerHTML = '<div class="modal-box" style="width:420px;max-width:94vw"><div class="modal-title" id="ses-title">Sua Sessão Vai Terminar</div>'
-      + '<div class="ses-count" id="ses-count" aria-hidden="true"></div>'
+    d.innerHTML = '<div class="modal-box" style="width:420px;max-width:94vw"><div class="modal-title"><span id="ses-title">Sua Sessão Vai Terminar</span> <span class="ses-count" id="ses-count" aria-hidden="true"></span></div>'
       + '<p class="modal-sub" id="ses-msg" style="line-height:1.6"></p>'
       + '<div class="field-group" id="ses-pw-grp"><div class="field-label"><label for="ses-pw">Senha</label></div><input class="input" id="ses-pw" type="password" autocomplete="current-password"></div>'
       + '<div class="ses-err" id="ses-err" role="alert"></div>'
@@ -17605,7 +17604,7 @@ const SessionGuard = (() => {
     if(opened || typeof Cloud === 'undefined' || !Cloud.isSignedIn()) return;
     ensureModal(); opened = true; restoreEl = document.activeElement; $('ses-err').textContent = ''; $('ses-pw').value = '';
     paintModal(left()); $('modal-session').classList.remove('hidden');
-    setTimeout(() => { const f = Cloud.authProvider() !== 'email' ? $('ses-ok') : $('ses-pw'); if(f) f.focus(); }, 30);
+    setTimeout(() => { const f = Cloud.authProvider() !== 'email' ? $('ses-ok') : $('ses-pw'); if(f) f.focus({ preventScroll: true }); const bx = document.querySelector('#modal-session .modal-box'); if(bx) bx.scrollTop = 0; }, 30);
   }
   function close() { opened = false; const m = $('modal-session'); if(m) m.classList.add('hidden'); if(restoreEl && restoreEl.focus && document.contains(restoreEl)) { try { restoreEl.focus(); } catch(e) { /* foco perdido: segue */ } } restoreEl = null; }
   async function renew() {
@@ -17730,9 +17729,10 @@ const WorkloadCalc = (() => {
 
 <!-- ■ MODULE: ui/modal-pin ─ Janelas de cadastro: os botões de ação (Excluir, Cancelar, Salvar…) ficam SEMPRE no cabeçalho fixo da janela, nunca no rodapé que obriga rolar até o fim. Move o rodapé existente para o cabeçalho, sem mudar o que cada botão faz. -->
 <style data-module="ui/modal-pin-css">
-.mh-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;background:var(--s1);margin:-24px -24px 8px;padding:24px 24px 8px;border-bottom:1px solid var(--b1)} /* a barra cobre o espaço de cima da janela: nada rola por trás do título */
+.mh-bar{position:sticky;top:-24px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;background:var(--s1);margin:-24px -24px 8px;padding:24px 24px 8px;border-bottom:1px solid var(--b1)} /* a barra cobre o espaço de cima da janela: nada rola por trás do título */
 .modal-box .lbl{font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--acc);background:var(--ad);border-left:3px solid var(--acc);border-radius:6px;padding:6px 10px;margin:16px 0 10px} /* títulos dos blocos nas janelas: destacados para achar o item rápido */
 .mh-bar .modal-title{margin:0;flex:1 1 180px;min-width:0}
+.modal-box:has(.mh-bar){scroll-padding-top:120px}
 .mh-act{display:inline-flex!important;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0!important;padding:0!important}
 .mh-act span{display:inline-flex;gap:6px;flex-wrap:wrap}
 .mh-act .btn{white-space:nowrap}

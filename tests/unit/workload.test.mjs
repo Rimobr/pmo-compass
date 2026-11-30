@@ -66,5 +66,5 @@ test('Burnout automático e botões no cabeçalho: ligações no app', () => {
   for (const k of ["const Burnout = (() => {", 'function autoMap()', 'const effectivePct = m =>', 'function useAuto(id)', "pctRaw === '' ? null", 'workloadPct: wl == null ? null', "Burnout.effectivePct(m)", 'Voltar ao cálculo automático', 'calculado pelo sistema', 'Ajuste manual da carga (%) — opcional']) assert.ok(html.includes(k), k);
   assert.ok(!html.includes('os percentuais de carga são lançados manualmente'));
   assert.ok(!html.includes('id="burnout-f-signals"'));
-  for (const k of ['const ModalPin = (() =>', '.mh-bar{position:sticky;top:0', 'function isFooter(d)', "ModalPin.pin(d)", "ModalPin.pin(m)"]) assert.ok(html.includes(k), k);
+  for (const k of ['const ModalPin = (() =>', '.mh-bar{position:sticky;top:-24px', 'function isFooter(d)', "ModalPin.pin(d)", "ModalPin.pin(m)"]) assert.ok(html.includes(k), k);
 });
