@@ -17,13 +17,15 @@ const clean = (s, n = 120) => truncate(redactPii(String(s || '')).replace(/\s+/g
 export function cardProgress(cards, sprints, asOf) {
   const list = (cards || []).filter(c => c.kind !== 'epico');
   if (!list.length) return null;
+  // O quadro aceita colunas próprias: só "a fazer", "em revisão" e "concluído" têm nome fixo; o resto é trabalho em andamento
+  // (mesmo critério do banco em my_workload). Assim a soma das situações sempre bate com o total.
   const n = st => list.filter(c => c.status === st).length, done = n('done');
   const byId = new Map((sprints || []).map(s => [s.id, s]));
   const days = end => Math.round((Date.parse(asOf) - Date.parse(end)) / 86400000);
   const late = list.filter(c => c.status !== 'done' && byId.has(c.sprint_id) && byId.get(c.sprint_id).end_on < asOf)
     .map(c => ({ label: c.title, daysLate: days(byId.get(c.sprint_id).end_on) })).sort((a, b) => b.daysLate - a.daysLate);
   const active = (sprints || []).find(s => s.state === 'ativa') || null;
-  return { total: list.length, done, donePct: Math.round(done / list.length * 100), doing: n('doing'), review: n('review'), todo: n('todo'), lateCount: late.length, late: late.slice(0, 5), sprint: active ? { name: active.name, end: active.end_on } : null };
+  return { total: list.length, done, donePct: Math.round(done / list.length * 100), doing: list.length - done - n('review') - n('todo'), review: n('review'), todo: n('todo'), lateCount: late.length, late: late.slice(0, 5), sprint: active ? { name: active.name, end: active.end_on } : null };
 }
 
 export function publicView(f, sections = {}, note = '', cards = null) {

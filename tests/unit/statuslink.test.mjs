@@ -50,6 +50,12 @@ test('sem cronograma: usa os cards, nunca diz "nenhuma entrega atrasada" nem pin
   assert.equal(cardProgress([], sprints, '2026-12-22'), null);
 });
 
+test('coluna personalizada do quadro conta como em andamento e a soma bate com o total', () => {
+  const c = cardProgress([{ status: 'x1' }, { status: 'x1' }, { status: 'todo' }, { status: 'review' }, { status: 'done' }, { status: 'doing' }], [], '2026-12-22');
+  assert.equal(c.doing, 3);
+  assert.equal(c.doing + c.review + c.todo + c.done, c.total);
+});
+
 function fakeDb(link) {
   const updates = [];
   const q = (table) => {
