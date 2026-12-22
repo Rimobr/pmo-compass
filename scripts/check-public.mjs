@@ -2,7 +2,7 @@
 // Conferência pós-publicação (regra "publicar só o app"): o app responde 200; arquivos de trabalho e
 // credenciais respondem 404. Uso: node scripts/check-public.mjs [https://pmo-compass.vercel.app]
 const base = (process.argv[2] || 'https://pmo-compass.vercel.app').replace(/\/$/, '');
-const mustBeOk = ['/', '/manifest.json', '/sw.js', '/version.json', '/icon-192.png',
+const mustBeOk = ['/', '/manifest.json', '/sw.js', '/version.json', '/icon-192.png', '/status.html',
   // bibliotecas e fontes do próprio app (a regra do .vercelignore já escondeu uma delas por engano, em 20/11/2026)
   '/vendor/supabase-js/supabase.js', '/vendor/pdfjs/pdf.min.js', '/vendor/pdfjs/pdf.worker.min.js', '/vendor/mammoth/mammoth.browser.min.js', '/vendor/xlsx/xlsx.full.min.js',
   '/vendor/tabler-icons/tabler-icons.min.css', '/vendor/tabler-icons/fonts/tabler-icons.woff2', '/vendor/fonts/fonts.css', '/vendor/fonts/inter-latin-400-normal.woff2'];

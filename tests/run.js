@@ -422,7 +422,7 @@ test('PROJECT_DATA_TABLES cobre toda tabela do schema com project_id (exceto as 
   const schema = fs.readFileSync(schemaPath, 'utf8');
   // Tabelas que NÃO são "dados do projeto" para fins de Zerar base: governança (auditoria, acesso, snapshots), configuração por
   // projeto e equipe (têm fluxo próprio) e mensagens (pessoas externas — apagadas pelo administrador na tela Mensagens).
-  const EXEMPT = new Set(['audit_log','project_access','project_snapshots','project_settings','team_members','board_decisions','wbs_tasks_legacy','message_recipient_projects','notification_outbox']);
+  const EXEMPT = new Set(['audit_log','project_access','project_snapshots','project_settings','team_members','board_decisions','wbs_tasks_legacy','message_recipient_projects','notification_outbox','status_links']);
   const tables = [...schema.matchAll(/create table if not exists public\.([a-z_]+)\s*\(([\s\S]*?)\n\);/g)];
   const withProject = new Set();
   tables.forEach(([, name, body]) => { if (/\bproject_id\b/.test(body)) withProject.add(name); });

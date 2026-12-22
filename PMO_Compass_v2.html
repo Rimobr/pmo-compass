@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.113.21'
+  version: '2.114.0'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -2808,6 +2808,14 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
 .sm-check{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--t1);cursor:pointer}
 .sm-text{width:100%;min-height:380px;resize:vertical;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;background:var(--s2);color:var(--t1);border:1px solid var(--b1);border-radius:var(--r8);padding:12px 14px;outline:none}
 .sm-text:focus{border-color:var(--ab)}
+.sl-card{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+.sl-card.hidden,.sl-new.hidden{display:none}
+.sl-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
+.sl-sec{border:1px solid var(--b1);border-radius:var(--r8);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.sl-sec legend{font-size:12px;color:var(--t2);padding:0 4px}
+.sl-row{display:flex;gap:8px}.sl-row .input{flex:1;min-width:0}
+.sl-item{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--b1);padding:8px 0;font-size:12.5px;color:var(--t1)}
+.sl-item small{display:block;color:var(--t2);font-size:11.5px}
 .sm-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--t3);margin:6px 0 10px}
 </style>
 <section class="page" id="p-statusmsg" data-module="pages/statusmsg">
@@ -2846,6 +2854,24 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
         <button class="btn btn-sm" onclick="StatusMsg.render()"><i class="ti ti-refresh"></i>Gerar de Novo</button>
       </div>
     </div>
+  </div>
+  <div class="card sl-card hidden" id="sl-card">
+    <div class="lbl"><i class="ti ti-link"></i>Link Para Cliente e Diretoria<span class="help-q" data-help="Gera um endereço que mostra a situação do projeto, sempre atualizada, para quem não tem conta. Nunca mostra valores em R$ nem nomes de pessoas. Vence na data escolhida e pode ser revogado a qualquer momento. Quem tiver o endereço consegue abrir: envie só para quem deve ver." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+    <div class="sl-form">
+      <div><div class="field-label"><label for="sl-proj">Projeto</label></div><select class="input" id="sl-proj" onchange="StatusLink.pick()"></select></div>
+      <div><div class="field-label"><label for="sl-label">Para quem</label></div><input class="input" id="sl-label" maxlength="80" placeholder="Ex: Cliente Acme"></div>
+      <div><div class="field-label"><label for="sl-days">Validade</label></div><select class="input" id="sl-days"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></div>
+    </div>
+    <fieldset class="sl-sec"><legend>O que mostrar além do farol e do avanço</legend>
+      <label class="sm-check"><input type="checkbox" id="sl-s-deliveries" checked> Nomes das entregas atrasadas e próximas</label>
+      <label class="sm-check"><input type="checkbox" id="sl-s-risks"> Riscos em aberto</label>
+      <label class="sm-check"><input type="checkbox" id="sl-s-decisions"> Decisões críticas pendentes</label>
+      <label class="sm-check" id="sl-s-budget-wrap"><input type="checkbox" id="sl-s-budget"> Orçamento em percentual</label>
+    </fieldset>
+    <div><div class="field-label"><label for="sl-note">Recado do gerente (aparece na página)</label></div><textarea class="input" id="sl-note" maxlength="600" rows="3" placeholder="O que está sendo feito e o que muda até a próxima posição"></textarea></div>
+    <div class="btn-row"><button class="btn btn-sm btn-acc" id="sl-make" onclick="StatusLink.create()"><i class="ti ti-link"></i>Gerar Link</button></div>
+    <div id="sl-new" class="sl-new hidden"><div class="field-label"><label for="sl-url">Copie agora: o endereço não é mostrado de novo</label></div><div class="sl-row"><input class="input" id="sl-url" readonly><button class="btn btn-sm" onclick="StatusLink.copy()"><i class="ti ti-copy"></i>Copiar</button></div></div>
+    <div id="sl-list" aria-live="polite"></div>
   </div>
 </section>
 
@@ -3178,6 +3204,94 @@ function oneLineStatus(f) {
 return { computeFacts, restrictFacts, factsToText, oneLineStatus, riskLevel, ratioCode, overallocatedNames, redactPii, maskMoney, fmtDateBr, projectToday, isoDate };
 })();
 /* ▲▲▲ fim do trecho gerado ▲▲▲ */
+</script>
+
+<!-- ■ MODULE: pages/statuslink-js ─ link somente leitura para cliente e diretoria (status.html + função status-view) -->
+<script data-module="pages/statuslink-js">
+const StatusLink = (() => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const el = id => document.getElementById(id);
+  let lastNote = '';
+  const allowed = () => typeof Cloud !== 'undefined' && Cloud.isSignedIn() && Auth.can('manage_backlog');
+  const day = iso => iso ? new Date(iso).toLocaleDateString('pt-BR') : '';
+  const state = (l, now = new Date()) => l.revoked_at ? 'Revogado' : new Date(l.expires_at) <= now ? 'Vencido' : 'Ativo';
+
+  // Recado sugerido quando há atraso: a pessoa revê e ajusta (o sistema nunca publica sozinho)
+  function suggestNote(f) {
+    const s = f && f.schedule;
+    if(!s || !s.delayedCount) return '';
+    const d = s.delayed[0];
+    return 'Estamos tratando ' + s.delayedCount + (s.delayedCount > 1 ? ' entregas atrasadas' : ' entrega atrasada') + (d ? ', começando por "' + String(d.label).slice(0, 60) + '"' : '') + '. Na próxima posição informamos as novas datas.';
+  }
+
+  function render() {
+    const card = el('sl-card'); if(!card) return;
+    card.classList.toggle('hidden', !allowed());
+    if(!allowed()) return;
+    const sel = el('sl-proj'), cur = sel.value || DB.getActiveProjectId();
+    const all = DB.listProjects();
+    sel.innerHTML = all.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+    if(all.some(p => p.id === cur)) sel.value = cur;
+    const money = Auth.can('view_costs');
+    el('sl-s-budget-wrap').style.display = money ? '' : 'none';
+    if(!money) el('sl-s-budget').checked = false;
+    pick();
+  }
+
+  function pick() {
+    const pid = el('sl-proj').value, note = el('sl-note');
+    el('sl-new').classList.add('hidden'); el('sl-url').value = '';
+    if(!note.value || note.value === lastNote) {
+      let n = '';
+      try { n = suggestNote(SharedFacts.computeFacts(StatusMsg.factsInput(pid, new Set()), new Date())); } catch(e) { /* sem fatos: recado em branco */ }
+      note.value = lastNote = n;
+    }
+    list();
+  }
+
+  async function list() {
+    const box = el('sl-list'), pid = el('sl-proj').value;
+    if(!pid) { box.innerHTML = ''; return; }
+    const r = await Cloud.listStatusLinks(pid);
+    if(el('sl-proj').value !== pid) return;
+    if(r.error) { box.innerHTML = '<div class="sl-item">Não consegui carregar os links agora. Verifique a conexão e abra a tela de novo.</div>'; return; }
+    box.innerHTML = r.data.length ? r.data.map(l => {
+      const st = state(l);
+      return '<div class="sl-item"><div><strong>' + esc(l.label || 'Sem identificação') + '</strong> · ' + st + '<small>Vence em ' + day(l.expires_at) + ' · ' + (l.views ? l.views + (l.views > 1 ? ' acessos, último em ' : ' acesso, em ') + day(l.last_viewed_at) : 'ainda não foi aberto') + '</small></div>' +
+        (st === 'Ativo' ? '<button class="btn btn-sm" onclick="StatusLink.revoke(\'' + esc(l.id) + '\')"><i class="ti ti-link-off"></i>Revogar</button>' : '') + '</div>';
+    }).join('') : '<div class="sl-item">Nenhum link criado para este projeto.</div>';
+  }
+
+  const newToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  async function create() {
+    if(!allowed()) return;
+    const pid = el('sl-proj').value; if(!pid) return;
+    const btn = el('sl-make'); btn.disabled = true;
+    try {
+      const token = newToken(), sections = {};
+      ['deliveries', 'risks', 'decisions', 'budget'].forEach(k => { sections[k] = el('sl-s-' + k).checked; });
+      const r = await Cloud.createStatusLink({ project_id: pid, token_hash: await sha256(token), label: el('sl-label').value.trim(), note: el('sl-note').value.trim(), sections, expires_at: new Date(Date.now() + Number(el('sl-days').value) * 86400000).toISOString() });
+      if(r.error) { T.show('⚠️ Não consegui criar o link. Confira a conexão e o seu perfil de acesso.'); return; }
+      el('sl-url').value = new URL('status.html', location.href).href.split('#')[0] + '#t=' + token;
+      el('sl-new').classList.remove('hidden'); el('sl-url').focus(); el('sl-url').select();
+      await list();
+    } finally { btn.disabled = false; }
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(el('sl-url').value); T.show('📋 Link copiado.'); }
+    catch(e) { el('sl-url').select(); T.show('⚠️ Não consegui copiar: selecione o endereço e use Ctrl+C.'); }
+  }
+  async function revoke(id) {
+    if(!(await Dlg.ask({ title: 'Revogar este link?', body: 'Quem tiver o endereço deixa de ver a página na hora. Para voltar a mostrar, é preciso gerar outro link.', okLabel: 'Revogar Link', cancelLabel: 'Manter', danger: true }))) return;
+    const r = await Cloud.revokeStatusLink(id);
+    T.show(r.error ? '⚠️ Não consegui revogar. Tente de novo.' : '🔒 Link revogado.');
+    await list();
+  }
+  return { render, pick, create, copy, revoke, state, suggestNote };
+})();
 </script>
 
 <!-- ■ MODULE: pages/statusmsg-js -->
@@ -5719,7 +5833,7 @@ const Cloud = (() => {
   // projetos, porque agora cada linha sabe a qual projeto pertence.
   // Além das tabelas de dados, leva junto a equipe, as configurações (metodologia, quadro…), as decisões da diretoria e o histórico de saúde.
   // O histórico só o administrador consegue apagar: para os outros perfis esse passo é ignorado, sem derrubar o resto.
-  const PROJECT_EXTRA_TABLES = ['team_members', 'board_decisions', 'project_settings', 'project_snapshots'];
+  const PROJECT_EXTRA_TABLES = ['status_links', 'team_members', 'board_decisions', 'project_settings', 'project_snapshots'];
   // Mensagens: filhas antes das mães. Vê docs/MAPA_DE_DADOS.md (o teste compara esta lista com o mapa)
   const RESET_MESSAGE_TABLES = ['message_log', 'notification_outbox', 'message_recipient_projects', 'message_recipients'];
   async function clearProjectData(projectId, strict) {
@@ -5779,11 +5893,28 @@ const Cloud = (() => {
   }
 
   // Chama uma função de borda do Supabase com a sessão da pessoa; devolve os dados ou null (sem sessão, sem rede ou função não publicada).
+  // Links de status para quem não tem conta (o banco confere quem pode criar, ver e revogar; o token nunca é gravado)
+  async function listStatusLinks(projectId) {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { data, error } = await client.from('status_links').select('id,label,sections,created_at,expires_at,revoked_at,views,last_viewed_at').eq('project_id', projectId).order('created_at', { ascending:false }).limit(50);
+    return error ? { error: error.message } : { data: data || [] };
+  }
+  async function createStatusLink(row) {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { error } = await client.from('status_links').insert(row);
+    return error ? { error: error.message } : {};
+  }
+  async function revokeStatusLink(id) {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { error } = await client.from('status_links').update({ revoked_at: new Date().toISOString() }).eq('id', id);
+    return error ? { error: error.message } : {};
+  }
+
   async function invoke(name, body) {
     if(!client || !session) return null;
     try { const { data, error } = await client.functions.invoke(name, { body }); if(error) { try { console.warn('Cloud.invoke ' + name + ': ' + (error.message || error)); } catch(e2) { /* sem console */ } return null; } return data; } catch(e) { try { console.warn('Cloud.invoke ' + name + ': ' + (e && e.message || e)); } catch(e2) { /* sem console */ } return null; }
   }
-  return { invoke, load, configure, disconnect, setUse, isConfigured, isSignedIn, getEmail, sessionStart, authProvider, renewSession, getUserId, listProfiles, projectContacts, joinTeam, myOpenItems, openItemsForManagers, updateUserRole, setProjectManager, listAccessProfiles, saveAccessProfile, deleteAccessProfile, setMemberUser, deleteProject,
+  return { listStatusLinks, createStatusLink, revokeStatusLink, invoke, load, configure, disconnect, setUse, isConfigured, isSignedIn, getEmail, sessionStart, authProvider, renewSession, getUserId, listProfiles, projectContacts, joinTeam, myOpenItems, openItemsForManagers, updateUserRole, setProjectManager, listAccessProfiles, saveAccessProfile, deleteAccessProfile, setMemberUser, deleteProject,
     pullPortfolio, reassignItems, compassDigest, myWorkload, saveAiKey, deleteAiKey, getAiKeyStatus, sendAi, updateOwnName, doSignIn, doSignInSSO, createAccount, resetPassword, changeOwnPassword, ensureTeamMember, withdrawWhatsapp, projectTeam, notifyProject, listNotices, markNoticesRead, hoursSummary, uploadItemFile, itemFileUrl, wipeLocalData, localKeysToWipe, manageUsers, personDetails, listSkillCatalog, resolveSkills, listReviews, saveReview, listTeamLinks, listTeamNames, pendingWork, reassignWork, mustChangePassword, finishFirstPassword, getMyDetails, markOnboarded, saveMyDetails, signOut, pullAll, flush,
     pushWbsModule, pushWbsTask, deleteWbsModule, deleteWbsTask,
     pushTeamMember, deleteTeamMember, fetchTeamMember, syncAllTeamMembers,
@@ -7361,7 +7492,7 @@ const AuditLog = (() => {
     login:'Login', logout:'Logout', role_change:'Troca de perfil', backup_export:'Backup exportado',
     backup_import:'Backup restaurado', cloud_disconnect:'Desconectou da nuvem',
     reset_shared_data:'Reset de dados compartilhados', project_data_cleared:'Dados de projeto apagados',
-    permission_denied:'Permissão negada', team_member_change:'Alteração na equipe', digest_ack:'Resumo de entrada (OK)', digest_ack_unassigned:'Cards sem responsável (OK)'
+    permission_denied:'Permissão negada', team_member_change:'Alteração na equipe', status_link_create:'Link de status criado', status_link_revoke:'Link de status revogado', digest_ack:'Resumo de entrada (OK)', digest_ack_unassigned:'Cards sem responsável (OK)'
   };
   const ACTION_CLS = {
     permission_denied:'b-amb', reset_shared_data:'b-red', project_data_cleared:'b-red',
@@ -8458,7 +8589,7 @@ const R = (() => {
     if(id === 'pmoview' && typeof PmoView !== 'undefined') PmoView.render();
     if(id === 'reports' && typeof Reports !== 'undefined') Reports.render();
     if(id === 'baseline' && typeof Baselines !== 'undefined') Baselines.render();
-    if(id === 'statusmsg' && typeof StatusMsg !== 'undefined') StatusMsg.render();
+    if(id === 'statusmsg' && typeof StatusMsg !== 'undefined') { StatusMsg.render(); if(typeof StatusLink !== 'undefined') StatusLink.render(); }
     if(id === 'hours' && typeof Hours !== 'undefined') Hours.render();
     if(id === 'raci' && typeof Raci !== 'undefined') Raci.render();
     if(['kanban','backlog','sprints'].includes(id) && typeof Agile !== 'undefined') Agile.render();

@@ -115,6 +115,12 @@ Para que serve: saber, sem procurar no código, **o que o sistema guarda, onde, 
 |---|---|---|---|---|---|---|
 | `skill_catalog` | Lista comum de conhecimentos e ferramentas (padroniza a escrita). | sistema | não | não se aplica | preserva | `id`, `kind`, `name`, `name_key`, `merged_into`, `created_by`, `created_at` |
 
+### Compartilhamento
+
+| Tabela | Para que serve | Escopo | Dado pessoal | Apagar dados do projeto | Apagar toda a base | Campos |
+|---|---|---|---|---|---|---|
+| `status_links` | Links de status somente leitura para quem não tem conta: só o hash do token, validade, revogação, o que mostrar, recado e contagem de acessos. | projeto | não | apaga | apaga | `id`, `project_id`, `token_hash`, `label`, `note`, `sections`, `created_by`, `created_at`, `expires_at`, `revoked_at`, `views`, `last_viewed_at` |
+
 ## Dados no navegador (localStorage)
 
 | Chave | O que guarda | Tipo | Ao sair da conta | Ao apagar o projeto |
@@ -170,6 +176,7 @@ Para que serve: saber, sem procurar no código, **o que o sistema guarda, onde, 
 | `notify-unsub` | Descadastro com um clique. | chave de assinatura do link | quem clica no e-mail |
 | `wa-webhook` | Recebe as respostas do WhatsApp. | WA_APP_SECRET, WA_VERIFY_TOKEN | Meta (WhatsApp) |
 | `users-admin` | Criar usuário, nova senha, inativar, reativar e excluir contas. | chave de serviço do Supabase, RESEND_API_KEY, EMAIL_FROM | o app, Administrador |
+| `status-view` | Mostra a situação do projeto a quem tem um link válido (sem conta, sem R$ e sem nomes de pessoas); conta o acesso. | chave de serviço do Supabase | a página status.html, sem login |
 
 ## Registros (logs) e rastros
 

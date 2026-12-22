@@ -100,6 +100,8 @@ function buildHtml(src) {
 
 const built = buildHtml(fs.readFileSync(path.join(root, 'PMO_Compass_v2.html'), 'utf8'));
 const files = new Map([['PMO_Compass_v2.html', Buffer.from(built.html, 'utf8')]]);
+// Página pública do link de status (quem não tem conta): mesmo tratamento do app
+files.set('status.html', Buffer.from(buildHtml(fs.readFileSync(path.join(root, 'status.html'), 'utf8')).html, 'utf8'));
 COPY.forEach(f => { const p = path.join(root, f); if(fs.existsSync(p)) files.set(f, fs.readFileSync(p)); });
 // Bibliotecas de terceiros copiadas para dentro do app (scripts/vendor-libs.mjs): vão inteiras, sem alteração
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);

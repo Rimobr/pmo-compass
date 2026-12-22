@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Situação do Projeto · PMO Compass</title>
+<style>
+:root{--bg:#f5f8f7;--card:#fff;--b:#dcebe8;--t:#16302d;--t2:#43605c;--ok:#2c6b3c;--amb:#8a5a12;--red:#8f1c1c;--brand:#0f5252}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1413;--card:#121d1c;--b:#24403c;--t:#e8f1ef;--t2:#a9c2be;--ok:#7fd396;--amb:#f0bd6a;--red:#ff9d96;--brand:#7fc4bb}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:23px;margin:0;overflow-wrap:anywhere}
+h2{font-size:14px;margin:0 0 8px;color:var(--brand)}
+p{margin:0}
+.sub{color:var(--t2);font-size:13px;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:16px;margin-top:12px;overflow-wrap:anywhere}
+.farol{font-size:18px;font-weight:700}
+.verde{color:var(--ok)}.amarelo{color:var(--amb)}.vermelho{color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.kpi b{display:block;font-size:24px}
+.kpi span{color:var(--t2);font-size:12.5px}
+ul{margin:0;padding-left:18px}
+.note{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><p>Carregando a situação do projeto…</p></main>
+<script>
+(function () {
+  var API = 'https://cjvpnavjrzbdnxtahnin.supabase.co/functions/v1/status-view';
+  var app = document.getElementById('app');
+  var FAROL = { verde: '● No caminho', amarelo: '▲ Pede atenção', vermelho: '■ Em risco' };
+  function add(parent, tag, text, cls) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+  function date(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function card(title) { var c = add(app, 'section', null, 'card'); if (title) add(c, 'h2', title); return c; }
+  function list(c, items, empty) {
+    if (!items.length) { add(c, 'p', empty); return; }
+    var ul = add(c, 'ul');
+    items.forEach(function (t) { add(ul, 'li', t); });
+  }
+  function kpi(box, value, label) { var k = add(box, 'div', null, 'kpi'); add(k, 'b', value); add(k, 'span', label); }
+  function ratio(v) { return v == null ? 'sem dados' : v.toFixed(2).replace('.', ','); }
+  function fail(msg) { app.textContent = ''; add(app, 'h1', 'Situação do Projeto'); add(card(), 'p', msg); }
+
+  function show(data) {
+    var v = data.view, s = v.schedule;
+    app.textContent = '';
+    add(app, 'h1', v.project.name);
+    add(app, 'p', (v.project.client ? v.project.client + ' · ' : '') + 'Posição de ' + date(v.asOf) + ' · link válido até ' + date(data.expiresAt), 'sub');
+    var top = card('Situação Geral');
+    add(top, 'p', FAROL[v.farol] || '○ Sem dados suficientes', 'farol ' + (v.farol || ''));
+    var k = add(card('Andamento'), 'div', null, 'kpis');
+    if (s.moduleCount) {
+      kpi(k, s.avgPct + '%', 'concluído, em média');
+      kpi(k, s.doneCount + ' de ' + s.moduleCount, 'entregas concluídas');
+      kpi(k, String(s.delayedCount), 'entregas atrasadas');
+    } else add(k, 'p', 'Sem dados: ainda não há entregas cadastradas.');
+    if (v.note) add(card('Recado do Gerente do Projeto'), 'p', v.note, 'note');
+    if (s.delayed) list(card('Entregas Atrasadas'), s.delayed.map(function (d) { return d.label + ' (' + d.daysLate + (d.daysLate > 1 ? ' dias' : ' dia') + ')'; }), 'Nenhuma entrega atrasada.');
+    if (s.next) list(card('Próximas Entregas'), s.next.map(function (n) { return n.label + ', até ' + date(n.end); }), 'Nenhuma entrega com data futura.');
+    if ('budget' in v) {
+      var b = card('Orçamento');
+      if (v.budget) {
+        var bk = add(b, 'div', null, 'kpis');
+        kpi(bk, v.budget.consumoPct + '%', 'do orçado já consumido');
+        kpi(bk, v.budget.eacPct + '%', 'previsão no término');
+        kpi(bk, ratio(v.budget.spi), 'ritmo de prazo (1,00 = combinado)');
+        kpi(bk, ratio(v.budget.cpi), 'ritmo de custo (1,00 = combinado)');
+      } else add(b, 'p', 'Sem dados de orçamento.');
+    }
+    if (v.risks) list(card('Riscos em Aberto (' + v.risks.openCount + ')'), v.risks.top.map(function (r) { return r.title + ' · ' + r.level; }), 'Nenhum risco em aberto registrado.');
+    if (v.decisions) list(card('Decisões Críticas Pendentes (' + v.decisions.count + ')'), v.decisions.titles, 'Nenhuma decisão crítica pendente.');
+    add(app, 'p', 'Gerado pelo PMO Compass. Somente leitura.', 'sub');
+  }
+
+  function load() {
+    var m = /[#&]t=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    if (!m) { fail('Este endereço está incompleto. Peça o link de novo a quem o enviou.'); return; }
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: m[1] }), referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ''); show(j); }); })
+      .catch(function (e) { fail((e && e.message && !/fetch|JSON/i.test(e.message)) ? e.message : 'Não foi possível abrir agora. Verifique a internet e recarregue a página.'); });
+  }
+  window.addEventListener('hashchange', load);
+  load();
+})();
+</script>
+</body>
+</html>

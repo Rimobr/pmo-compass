@@ -7,6 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dir = join(root, 'dist');
@@ -46,6 +47,19 @@ ok(await pg.evaluate(`document.fonts.check('16px tabler-icons') && [...document.
 ok(ext.length === 0, 'nenhum pedido a domínio externo' + (ext.length ? ': ' + [...new Set(ext)].join(', ') : ''));
 ok(csp.length === 0, 'nenhum bloqueio da política de conteúdo' + (csp.length ? ': ' + csp.join(' | ') : ''));
 ok(errs.length === 0, 'nenhum erro de JavaScript' + (errs.length ? ': ' + errs.join(' | ') : ''));
+// 4) página pública do link de status (quem não tem conta): abre sob a política, sem injetar HTML e sem rolagem lateral no celular
+const view = { ok: true, expiresAt: '2027-01-21T00:00:00Z', view: { project: { name: 'Portal <img src=x onerror="window.__xss=1">', client: 'Acme' }, asOf: '2026-12-22', farol: 'amarelo', note: 'Tratando o atraso', schedule: { moduleCount: 4, doneCount: 1, avgPct: 45, delayedCount: 1, delayed: [{ label: 'Integração', daysLate: 3 }], next: [] }, budget: { consumoPct: 40, eacPct: 105, spi: 0.92, cpi: null }, risks: { openCount: 1, byLevel: {}, top: [{ title: 'Atraso do fornecedor', level: 'alto' }] }, decisions: { count: 0, titles: [] } } };
+for (const scheme of ['light', 'dark']) {
+  const c2 = await b.newContext({ viewport: { width: 375, height: 800 }, colorScheme: scheme }); const p = await c2.newPage();
+  const e = []; p.on('pageerror', x => e.push(x.message));
+  await p.route('**/functions/v1/status-view', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type' }, body: JSON.stringify(view) }));
+  await p.goto(base + '/status.html#t=' + 'a'.repeat(43)); await p.waitForTimeout(800);
+  const r = await p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', xss: !!window.__xss, img: document.querySelectorAll('img').length, side: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
+  ok(r.h1.startsWith('Portal <img') && !r.xss && !r.img && !r.side && !e.length, `link de status (${scheme}, 375 px): mostra os dados como texto, sem script nem rolagem lateral`);
+  const axe = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  ok(!axe.violations.length, `link de status (${scheme}): acessibilidade` + (axe.violations.length ? ' — ' + axe.violations.map(v => v.id).join(', ') : ''));
+  await c2.close();
+}
 await b.close(); srv.close();
 console.log(bad ? `\n${bad} falha(s) no pacote público.` : '\nPacote público: tudo certo.');
 process.exit(bad ? 1 : 0);

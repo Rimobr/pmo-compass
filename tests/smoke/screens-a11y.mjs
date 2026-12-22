@@ -22,6 +22,7 @@ const SCENES = [
   ['Painel da Diretoria (detalhe do cartão)', `R.go('board'); Board.drill('proj')`, null],
   ['Visão do PMO (detalhe do cartão)', `R.go('pmoview'); PmoView.drill('No prazo')`, null],
   ['Controle de Cards', `R.go('cardcontrol')`, null],
+  ['Mensagem de Status (link para cliente)', `R.go('statusmsg'); document.getElementById('sl-card').classList.remove('hidden'); document.getElementById('sl-new').classList.remove('hidden'); document.getElementById('sl-list').innerHTML = '<div class="sl-item"><div><strong>Cliente</strong> · Ativo<small>Vence em 01/01/2027</small></div><button class="btn btn-sm">Revogar</button></div>'`, null],
   ['Controle de Cards (escolher colunas)', `R.go('cardcontrol'); CardControl.colsToggle()`, null],
   ['Controle de Cards (entregas no período e evolução)', `R.go('cardcontrol'); document.getElementById('cc-per').value = 'd90'; CardControl.render(); CardControl.tab('evo'); CardControl.evoSet('week')`, null],
   ['Controle de Cards (detalhe do card)', `R.go('cardcontrol'); const r = document.querySelector('#cc-root tr[data-key]'); if(r) CardControl.toggle(r.dataset.key)`, null],

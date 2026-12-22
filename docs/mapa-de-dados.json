@@ -315,6 +315,14 @@
       "personal": true,
       "clearProject": "apaga",
       "resetAll": "apaga"
+    },
+    "status_links": {
+      "domain": "Compartilhamento",
+      "desc": "Links de status somente leitura para quem não tem conta: só o hash do token, validade, revogação, o que mostrar, recado e contagem de acessos.",
+      "scope": "projeto",
+      "personal": false,
+      "clearProject": "apaga",
+      "resetAll": "apaga"
     }
   },
   "localKeys": {
@@ -557,6 +565,11 @@
       "desc": "Criar usuário, nova senha, inativar, reativar e excluir contas.",
       "segredos": "chave de serviço do Supabase, RESEND_API_KEY, EMAIL_FROM",
       "quemChama": "o app, Administrador"
+    },
+    "status-view": {
+      "desc": "Mostra a situação do projeto a quem tem um link válido (sem conta, sem R$ e sem nomes de pessoas); conta o acesso.",
+      "segredos": "chave de serviço do Supabase",
+      "quemChama": "a página status.html, sem login"
     }
   },
   "logs": {
