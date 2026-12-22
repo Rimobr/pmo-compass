@@ -12,7 +12,21 @@ export async function sha256Hex(text) {
 
 const clean = (s, n = 120) => truncate(redactPii(String(s || '')).replace(/\s+/g, ' ').trim(), n);
 
-export function publicView(f, sections = {}, note = '') {
+// Andamento pelos cards do quadro, para projeto que não usa cronograma. "Atrasado" é o mesmo critério do app:
+// card aberto numa sprint cujo prazo já passou. Sem cards, devolve null (a página diz "sem dados").
+export function cardProgress(cards, sprints, asOf) {
+  const list = (cards || []).filter(c => c.kind !== 'epico');
+  if (!list.length) return null;
+  const n = st => list.filter(c => c.status === st).length, done = n('done');
+  const byId = new Map((sprints || []).map(s => [s.id, s]));
+  const days = end => Math.round((Date.parse(asOf) - Date.parse(end)) / 86400000);
+  const late = list.filter(c => c.status !== 'done' && byId.has(c.sprint_id) && byId.get(c.sprint_id).end_on < asOf)
+    .map(c => ({ label: c.title, daysLate: days(byId.get(c.sprint_id).end_on) })).sort((a, b) => b.daysLate - a.daysLate);
+  const active = (sprints || []).find(s => s.state === 'ativa') || null;
+  return { total: list.length, done, donePct: Math.round(done / list.length * 100), doing: n('doing'), review: n('review'), todo: n('todo'), lateCount: late.length, late: late.slice(0, 5), sprint: active ? { name: active.name, end: active.end_on } : null };
+}
+
+export function publicView(f, sections = {}, note = '', cards = null) {
   const s = f.schedule, out = {
     project: { name: clean(f.project.name, 80), client: clean(f.project.client, 80) },
     asOf: f.asOf,
@@ -20,7 +34,17 @@ export function publicView(f, sections = {}, note = '') {
     note: clean(note, 600),
     schedule: { moduleCount: s.moduleCount, doneCount: s.doneCount, avgPct: s.avgPct, delayedCount: s.delayedCount },
   };
-  if (sections.deliveries === true) {
+  if (!s.moduleCount && cards) {
+    const { late, sprint, ...totals } = cards;
+    out.cards = totals;
+    if (sections.deliveries === true) {
+      out.cards.late = late.map(c => ({ label: clean(c.label), daysLate: c.daysLate }));
+      out.cards.sprint = sprint ? { name: clean(sprint.name, 80), end: sprint.end } : null;
+    }
+    // Atraso é motivo de atenção; sem atraso NÃO se conclui "verde" só pelos cards.
+    if (!out.farol && totals.lateCount) out.farol = 'amarelo';
+  }
+  if (sections.deliveries === true && s.moduleCount) {
     out.schedule.delayed = s.delayed.map(d => ({ label: clean(d.label), daysLate: d.daysLate }));
     out.schedule.next = s.next.map(n => ({ label: clean(n.label), end: n.end }));
   }
@@ -43,6 +67,15 @@ export async function viewByToken(db, token, now = new Date()) {
   if (!link || link.revoked_at || new Date(link.expires_at) <= now) return gone;
   const [f] = await loadFacts(db, [link.project_id], now);
   if (!f) return gone;
+  let cards = null;
+  if (!f.schedule.moduleCount) {
+    const [items, sprints] = await Promise.all([
+      db.from('backlog_items').select('title,status,sprint_id,kind').eq('project_id', link.project_id),
+      db.from('sprints').select('id,name,end_on,state').eq('project_id', link.project_id),
+    ]);
+    if (items.error || sprints.error) throw new Error((items.error || sprints.error).message);
+    cards = cardProgress(items.data, sprints.data, f.asOf);
+  }
   await db.from('status_links').update({ views: (link.views || 0) + 1, last_viewed_at: now.toISOString() }).eq('id', link.id);
-  return { status: 200, body: { ok: true, expiresAt: link.expires_at, view: publicView(f, link.sections || {}, link.note) } };
+  return { status: 200, body: { ok: true, expiresAt: link.expires_at, view: publicView(f, link.sections || {}, link.note, cards) } };
 }

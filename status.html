@@ -63,9 +63,19 @@ ul{margin:0;padding-left:18px}
       kpi(k, s.avgPct + '%', 'concluído, em média');
       kpi(k, s.doneCount + ' de ' + s.moduleCount, 'entregas concluídas');
       kpi(k, String(s.delayedCount), 'entregas atrasadas');
-    } else add(k, 'p', 'Sem dados: ainda não há entregas cadastradas.');
+    } else if (v.cards) {
+      kpi(k, v.cards.donePct + '%', 'dos cards concluídos (' + v.cards.done + ' de ' + v.cards.total + ')');
+      kpi(k, String(v.cards.doing), 'em andamento');
+      kpi(k, String(v.cards.review), 'em revisão');
+      kpi(k, String(v.cards.todo), 'a fazer');
+      kpi(k, String(v.cards.lateCount), 'com prazo vencido');
+    } else add(k, 'p', 'Sem dados: ainda não há entregas nem cards cadastrados.');
     if (v.note) add(card('Recado do Gerente do Projeto'), 'p', v.note, 'note');
     if (s.delayed) list(card('Entregas Atrasadas'), s.delayed.map(function (d) { return d.label + ' (' + d.daysLate + (d.daysLate > 1 ? ' dias' : ' dia') + ')'; }), 'Nenhuma entrega atrasada.');
+    if (v.cards && v.cards.late) {
+      list(card('Cards com Prazo Vencido'), v.cards.late.map(function (d) { return d.label + ' (' + d.daysLate + (d.daysLate > 1 ? ' dias' : ' dia') + ')'; }), 'Nenhum card com prazo vencido.');
+      if (v.cards.sprint) add(card('Ciclo Atual'), 'p', v.cards.sprint.name + ', até ' + date(v.cards.sprint.end));
+    }
     if (s.next) list(card('Próximas Entregas'), s.next.map(function (n) { return n.label + ', até ' + date(n.end); }), 'Nenhuma entrega com data futura.');
     if ('budget' in v) {
       var b = card('Orçamento');

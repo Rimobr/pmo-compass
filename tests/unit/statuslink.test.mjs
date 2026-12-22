@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { publicView, viewByToken, sha256Hex, TOKEN_RE } from '../../supabase/functions/_shared/statusview.mjs';
+import { publicView, cardProgress, viewByToken, sha256Hex, TOKEN_RE } from '../../supabase/functions/_shared/statusview.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NOW = new Date('2026-12-22T12:00:00Z');
@@ -28,6 +28,26 @@ test('com tudo marcado nunca saem valores em R$, donos, equipe nem id; e-mail é
   const txt = JSON.stringify(publicView(facts, { deliveries: true, budget: true, risks: true, decisions: true }, ''));
   for (const bad of ['987654', '555', 'Fulano', 'amounts', 'owner', '"id"', 'maria@x.com']) assert.ok(!txt.includes(bad), bad);
   assert.match(txt, /consumoPct/);
+});
+
+test('sem cronograma: usa os cards, nunca diz "nenhuma entrega atrasada" nem pinta de verde', () => {
+  const vazio = { ...facts, farol: { color: null }, schedule: { moduleCount: 0, doneCount: 0, avgPct: null, delayedCount: 0, delayed: [], next: [] } };
+  const semNada = publicView(vazio, { deliveries: true });
+  assert.equal(semNada.schedule.delayed, undefined);
+  assert.equal(semNada.cards, undefined);
+  assert.equal(semNada.farol, null);
+  const sprints = [{ id: 's1', name: 'Sprint 1', end_on: '2026-12-12', state: 'ativa' }];
+  const cards = cardProgress([{ title: 'Falar com ana@x.com', status: 'doing', sprint_id: 's1', kind: 'historia' }, { title: 'B', status: 'done', sprint_id: 's1', kind: 'tarefa' }, { title: 'Épico', status: 'todo', kind: 'epico' }], sprints, '2026-12-22');
+  assert.equal(cards.total, 2);
+  assert.equal(cards.donePct, 50);
+  assert.equal(cards.late[0].daysLate, 10);
+  const v = publicView(vazio, { deliveries: true }, '', cards);
+  assert.equal(v.farol, 'amarelo');
+  assert.ok(!JSON.stringify(v).includes('ana@x.com'));
+  assert.equal(publicView(vazio, {}, '', cards).cards.late, undefined);
+  const emDia = publicView(vazio, {}, '', cardProgress([{ title: 'A', status: 'done' }], [], '2026-12-22'));
+  assert.equal(emDia.farol, null);
+  assert.equal(cardProgress([], sprints, '2026-12-22'), null);
 });
 
 function fakeDb(link) {
