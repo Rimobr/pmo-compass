@@ -381,3 +381,8 @@ Skills: usar `boas-praticas-desenvolvimento` (e `padrao-telas` quando houver tel
 - O que pode sair está em `_shared/statusview.mjs` (`publicView`, lista de permissão): **nunca R$, nomes de pessoas, equipe ou ids**. Nomes de entregas, riscos, decisões e orçamento em % são escolhas de quem cria (orçamento exige `view_costs`, imposto pelo banco). Informação nova na página = decidir aqui e no teste `statuslink`.
 - **Ordem de publicação**: migração → função `status-view` → app (antes da migração, "Apagar dados do projeto" falharia na tabela nova). Depois, `check-public`.
 - **Sem cronograma (2.114.1)**: a página usa os cards do quadro (concluídos, em andamento, em revisão, a fazer, com prazo vencido e o ciclo atual); sem entregas nem cards diz "sem dados". Nunca afirmar "nenhuma entrega atrasada" sem entregas, nem pintar verde só pelos cards (com prazo vencido vira amarelo).
+
+## Importar de outras ferramentas (22/12/2026, 2.115.0; 2º item da evolução contra o mercado)
+- A janela "Importar Dados" (a mesma da planilha) reconhece **Jira** (CSV), **Azure DevOps** (CSV), **Trello** (JSON do quadro) e **MS Project** (XML; `.mpp` não é lido). O módulo puro `services/tool-import` só **converte** para a tabela da importação e avisa o que ajustou; prévia, validação e gravação continuam em `services/sheet-import`.
+- Bug sem item pai não é descartado: fica ligado à história "Bugs importados sem item pai", com aviso. Situação não reconhecida entra como "A fazer" e é listada. E-mail do responsável é removido; arquivados do Trello ficam de fora; épico entra como História.
+- Ferramenta nova = um conversor no módulo e um teste em `toolimport`.

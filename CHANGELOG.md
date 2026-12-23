@@ -2,6 +2,182 @@
 
 Gerado do Git por `node scripts/build-changelog.mjs` (nunca editar à mão). Cada linha é um commit publicado; a data é a do commit.
 
+## 2.114.1 — 2026-12-22
+- Link de status usa os cards quando nao ha cronograma, sem afirmar entregas em dia sem dados; endereco revogado sai da caixa
+
+## 2.114.0 — 2026-12-22
+- Link de status somente leitura para cliente e diretoria, com validade e revogacao
+
+## 2.113.21 — 2026-11-29
+- Seguranca: atalhos de uma letra removidos; Ctrl+K nao abre sobre a tela de entrada nem sobre outra janela
+
+## 2.113.20 — 2026-11-29
+- Janelas: cabecalho fixo nao cobre mais o conteudo (top -24px); janela de sessao com cronometro no titulo e sem rolar sozinha
+
+## 2.113.19 — 2026-11-29
+- Seguranca: atalhos de uma letra nao agem com tela de entrada ou janela aberta e nao exibem a tecla digitada; foco no campo de e-mail; aviso de instalar nao cobre a entrada
+
+## 2.113.18 — 2026-11-27
+- Retrabalho: voltas por etapa de origem e tempo por etapa no cartao, selo voltou N vezes, bloco no Controle de Cards e coluna na exportacao
+
+## 2.113.17 — 2026-11-26
+- Proximo passo no card de Bug e no formulario; entregas por dia no grafico do Kanban (dia sob a barra e lista ao clicar)
+
+## 2.113.16 — 2026-11-26
+- Correcao Automatica: configuracao Execucao Sozinha marcada como Proxima Fase, desligada, sem gravar nem executar
+
+## 2.113.15 — 2026-11-26
+- US-010 botao Enviar comentario sem fechar o cartao; Correcao Automatica por quadro (ligada/publicacao), primeiro contato (--take) e selo no cartao
+
+## 2.113.14 — 2026-11-26
+- Kanban: filtros Sprint e Tipo acima das colunas, limite conta todos; US-009 comentario recente primeiro; US-008 titulo de anexos abre a escolha; correcao automatica so Bug em Em andamento
+
+## 2.113.13 — 2026-11-21
+- Colunas do Controle de Cards: uma so fonte da ordem; arrastar o titulo na tabela atualiza o painel
+
+## 2.113.12 — 2026-11-21
+- Controle de Cards: botao Colunas vira Concluir com o painel aberto, salvamento automatico avisado, Esc fecha
+
+## 2.113.11 — 2026-11-21
+- Controle de Cards em duas abas: Cards (filtros, numeros, pizza, quadro e lista sob os mesmos filtros) e Evolucao das Entregas (filtros proprios)
+
+## 2.113.10 — 2026-11-21
+- Controle de Cards: colunas marcadas se arrastam para mudar a ordem, sem botoes de seta; Alt+setas no teclado
+
+## 2.113.9 — 2026-11-20
+- Controle de Cards: Colunas e Exportar no cartao da lista, painel de colunas acima da tabela
+
+## 2.113.8 — 2026-11-20
+- Controle de Cards: grade de filtros alinhada, Periodo agrupado com sprint por projeto, opcao Tudo no lugar de Incluir concluidos, ordem das colunas com setas
+
+## 2.113.7 — 2026-11-20
+- Controle de Cards: filtro Periodo (sprint, ultimos 15/30/90 dias, mes), cartao Concluidos, linha de escopo e Evolucao das entregas (por sprint, semana, mes) com transbordo e como corrigir
+
+## 2.113.6 — 2026-11-20
+- Controle de Cards: colunas a escolha (botao Colunas, coluna Tipo, Restaurar Padrao); chave pmo_cc_cols_v1 no mapa de dados
+
+## 2.113.5 — 2026-11-20
+- Teste do Controle de Cards atualizado para o conjunto unico de filtros
+- Controle de Cards: um so conjunto de filtros (lista, numeros, pizza, quadro, exportacao) e seletores em cascata com contagem
+
+## 2.113.4 — 2026-11-20
+- Filtro por tipo (Bug, Historia, Tarefa, Epico) no Backlog, Kanban e Controle de Cards, com contagem; teste test:kind
+
+## 2.113.3 — 2026-11-20
+- Cartao: lista de anexos junto do comentario e do clipe (US-008); read-bugs segue sem prints se o token nao le as chaves
+
+## 2.113.2 — 2026-11-20
+- Seguranca: teste de injecao de script (test:xss); corrige nome sem escape no Dashboard e avisos (T.show) que montavam HTML com qualquer texto
+
+## 2.113.1 — 2026-11-20
+- Corrige biblioteca do Supabase escondida pelo .vercelignore: pasta vendor/supabase-js, regra ancorada, check-public confere vendor
+
+## 2.113.0 — 2026-11-20
+- Seguranca: bibliotecas de terceiros e fontes copiadas para o app (versao fixa, sem CDN), politica de conteudo fechada, teste do pacote publico; corrige modulo do Rascunho quebrado no pacote
+
+## 2.112.0 — 2026-11-18
+- Estrutura segura 8: regras gerais da IA, Estimar pontos e Rascunho de documentos calculados no servidor
+
+## 2.111.0 — 2026-11-18
+- Central de Relatorios: agrupadores e calculo escolhidos na hora
+
+## 2.110.0 — 2026-11-18
+- Estrutura segura 7: Bussola e instrucoes da IA (cofre Prompts) calculadas no servidor
+
+## 2.109.0 — 2026-11-18
+- Estrutura segura 6: Dr. PMO (analise e instrucao da IA) calculado no servidor
+
+## 2.108.3 — 2026-11-18
+- Piloto da inteligencia no servidor religado com a correcao do cliente Intel
+
+## 2.108.2 — 2026-11-18
+- Intel: sem sessao nao conta como falha, falha tenta de novo, chave curta no cache, motivo no console; piloto segue desligado
+
+## 2.108.1 — 2026-11-18
+- Piloto da inteligencia no servidor desligado: paineis de gestao voltam a calcular no navegador
+
+## 2.108.0 — 2026-11-18
+- Estrutura segura 5: carga do time (WorkloadCalc) no servidor; Intel so herda resultado anterior com stale (corrige risco de mostrar plano de outra pessoa)
+
+## 2.107.2 — 2026-11-18
+- Controle de Cards: numeros, pizza e lista respondem ao mesmo filtro; quadro destaca a selecao; Limpar Filtros
+
+## 2.107.1 — 2026-11-18
+- Intel: redesenho adiado em vez de descartado; Central de Decisoes volta a mostrar o resultado final
+
+## 2.107.0 — 2026-11-18
+- Estrutura segura 4: plano de capacidade (allocPlan) calculado no servidor; troca por funcao no pacote publico
+
+## 2.106.1 — 2026-11-18
+- Estrutura segura 3: piloto ligado - Central de Decisoes calculada no servidor; Intel guarda ultima resposta e trava laco
+
+## 2.106.0 — 2026-11-17
+- Estrutura segura 2: base da inteligencia no servidor (funcao intel, gerador, cliente, paridade); piloto Central de Decisoes desligado ate publicar a funcao
+
+## 2.105.0 — 2026-11-17
+- Estrutura segura 1: pacote publico minificado (dist), Vercel publica so dist, novos cabecalhos de seguranca
+
+## 2.104.2 — 2026-11-17
+- Controle de Cards: filtros antes do quadro Quem esta com que
+
+## 2.104.1 — 2026-11-17
+- Teste do Controle de Cards acompanha a API atual
+- Central de Relatorios: fluxo dos cards (tempo na etapa, aberto, devolucoes, alerta)
+
+## 2.104.0 — 2026-11-17
+- Controle de Cards: pizza por situacao e quadro responsavel x situacao, numeros compactos
+
+## 2.103.1 — 2026-11-17
+- Controle de Cards: exportar a lista filtrada em Excel e CSV com dias por etapa
+
+## 2.103.0 — 2026-11-17
+- Controle de Cards: todos os cards abertos de todos os projetos, por que, tempo em cada etapa, leitura e previsao
+
+## 2.102.1 — 2026-11-15
+- Demonstracao nunca aparece com conta na nuvem (listas e paineis)
+
+## 2.102.0 — 2026-11-15
+- Central de Decisoes tambem na Diretoria e na Visao do PMO; cartoes dessas telas descem ao detalhe
+
+## 2.101.0 — 2026-11-15
+- Dados do portfolio carregados de todos os projetos; Central de Decisoes preditiva no Painel do Gerente; cabecalho dentro da tela
+
+## 2.100.3 — 2026-11-15
+- Capacidade por projeto: sem receptor onde estao os cards vira decisao critica; risco de ponto unico de falha identificado e registravel; janela de transferir explica
+
+## 2.100.2 — 2026-11-15
+- Painel do Gerente: cartoes descem ate o detalhe (quem, onde, o que fazer); falta de capacidade conta como decisao critica; tabelas alinhadas e contidas no cartao
+
+## 2.100.0 — 2026-11-15
+- Colunas arrastaveis em todas as tabelas; sem quem receba o sistema traduz em falta de capacidade e alerta a diretoria; datas nao quebram
+
+## 2.99.1 — 2026-11-15
+- Filtro de sprint do Kanban: a sprint ativa aparece uma vez so
+
+## 2.99.0 — 2026-11-15
+- Colaborador so com conta (banco e telas), importacao de equipe por conta, assistente sem nomes soltos, ciclo do banco em projeto descartavel
+
+## 2.98.5 — 2026-11-15
+- Titulos e cabecalhos curtos: relatorios, tabelas, paginas e menu
+
+## 2.98.3 — 2026-11-15
+- Painel do Gerente: decisoes sugeridas com plano e botao, so pessoas com conta, nomes parecidos apontados, colunas arrastaveis; regra informacao que decide
+
+## 2.98.2 — 2026-11-15
+- Menu: um so grupo de relatorios (Relatorio Executivo na Central), grupo Portfolio; Diagnostico - Dr PMO
+
+## 2.98.0 — 2026-11-15
+- Gerencias: Painel Executivo e Painel do Gerente de Projetos; Meu Time em Todos os Projetos e transferencia de atividades entre pessoas
+
+## 2.97.0 — 2026-11-15
+- Diagnostico de Documentos como porta unica: transformar em projeto, aplicar ao aberto ou descartar tudo; Raio-X so em lote; titulos de janelas destacados
+
+## 2.96.0 — 2026-11-15
+- Alertas com saida em todo o sistema: Visao do PMO, Estimado x Real, orcamento, WBS, escopo; plano de correcao para sobrealocacao; menu Visao da Diretoria e Governanca do Portfolio
+
+## 2.95.0 — 2026-11-14
+- Farol Equipe considera carga calculada e sobrealocacao entre projetos; analise da diretoria leva os fatos e a mitigacao; alertas do Dashboard com Como corrigir
+
 ## 2.94.2 — 2026-11-14
 - Menu do quadro: Arquivos e demais telas do quadro mantem Quadros / Kanban aberto
 

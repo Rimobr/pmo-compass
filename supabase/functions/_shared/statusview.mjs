@@ -60,6 +60,18 @@ export function publicView(f, sections = {}, note = '', cards = null) {
 }
 
 // Devolve { status, body }. Link inexistente, vencido ou revogado respondem igual (não se revela qual).
+// O banco devolve no máximo 1.000 linhas por vez: lê em páginas para a contagem não sair parcial
+async function allRows(db, table, cols, projectId, size = 1000) {
+  const out = [];
+  for (let from = 0; from < 50 * size; from += size) {
+    const { data, error } = await db.from(table).select(cols).eq('project_id', projectId).order('id').range(from, from + size - 1);
+    if (error) throw new Error(error.message);
+    out.push(...(data || []));
+    if (!data || data.length < size) break;
+  }
+  return out;
+}
+
 export async function viewByToken(db, token, now = new Date()) {
   const gone = { status: 404, body: { error: 'Este link não existe mais ou venceu. Peça um novo a quem o enviou.' } };
   if (!TOKEN_RE.test(String(token || ''))) return gone;
@@ -72,11 +84,10 @@ export async function viewByToken(db, token, now = new Date()) {
   let cards = null;
   if (!f.schedule.moduleCount) {
     const [items, sprints] = await Promise.all([
-      db.from('backlog_items').select('title,status,sprint_id,kind').eq('project_id', link.project_id),
-      db.from('sprints').select('id,name,end_on,state').eq('project_id', link.project_id),
+      allRows(db, 'backlog_items', 'title,status,sprint_id,kind', link.project_id),
+      allRows(db, 'sprints', 'id,name,end_on,state', link.project_id),
     ]);
-    if (items.error || sprints.error) throw new Error((items.error || sprints.error).message);
-    cards = cardProgress(items.data, sprints.data, f.asOf);
+    cards = cardProgress(items, sprints, f.asOf);
   }
   await db.from('status_links').update({ views: (link.views || 0) + 1, last_viewed_at: now.toISOString() }).eq('id', link.id);
   return { status: 200, body: { ok: true, expiresAt: link.expires_at, view: publicView(f, link.sections || {}, link.note, cards) } };

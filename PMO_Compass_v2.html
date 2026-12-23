@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.114.1'
+  version: '2.115.0'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -2431,7 +2431,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
     <div class="btn-row">
       <button class="btn btn-sm btn-acc" data-perm="manage_backlog" onclick="Agile.openItem()"><i class="ti ti-plus"></i>Novo Item</button>
       <button class="btn btn-sm btn-epic" data-perm="manage_backlog" onclick="Agile.openItem(null,'epico')" title="Épico: grupo grande de histórias (por exemplo, Relatórios)"><i class="ti ti-bolt"></i>Novo Épico</button>
-      <button class="btn btn-sm" data-perm="manage_backlog" onclick="ImportUi.open('backlog')"><i class="ti ti-table-import"></i>Importar planilha<span class="help-q" data-help="Traz vários itens de uma vez de uma planilha Excel ou CSV (inclusive exportada do Jira ou Trello). Colunas reconhecidas: título, tipo, pontos, responsável, situação, sprint, prioridade e descrição. Você vê uma prévia e confere antes de importar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></button>
+      <button class="btn btn-sm" data-perm="manage_backlog" onclick="ImportUi.open('backlog')"><i class="ti ti-table-import"></i>Importar planilha<span class="help-q" data-help="Traz vários itens de uma vez de uma planilha Excel ou CSV, ou da exportação do Jira, Azure DevOps ou Trello. Colunas reconhecidas: título, tipo, pontos, responsável, situação, sprint, prioridade e descrição. Você vê uma prévia e confere antes de importar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></button>
       <button class="btn btn-sm" data-perm="manage_backlog" onclick="Agile.aiEstimate()"><i class="ti ti-sparkles"></i>Estimar com IA<span class="help-q" data-help="A IA estima os pontos dos itens sem estimativa e sugere dividir os itens grandes (acima de 8 pontos), comparando com o que o seu próprio time já entregou. Cada sugestão cita o item parecido usado como referência. Você revisa e escolhe o que aplicar; nada muda sozinho." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></button>
       <button class="btn btn-sm" data-perm="manage_backlog" onclick="Agile.openPlanNext()"><i class="ti ti-wand"></i>Planejar sprint<span class="help-q" data-help="O sistema monta a próxima sprint para você: pega os itens estimados do topo do backlog, na ordem de prioridade, até encher a capacidade (pontos), deixando uma reserva para imprevistos. Ele compara com o ritmo real do time e avisa o que não coube e por quê. Você revisa antes de aplicar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></button>
       <button class="btn btn-sm" onclick="Agile.exportXlsx()"><i class="ti ti-file-spreadsheet"></i>Exportar Excel</button>
@@ -2863,10 +2863,10 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
       <div><div class="field-label"><label for="sl-days">Validade</label></div><select class="input" id="sl-days"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></div>
     </div>
     <fieldset class="sl-sec"><legend>O que mostrar além do farol e do avanço</legend>
-      <label class="sm-check"><input type="checkbox" id="sl-s-deliveries" checked> Nomes das entregas ou cards atrasados e do que vem a seguir</label>
-      <label class="sm-check"><input type="checkbox" id="sl-s-risks"> Riscos em aberto</label>
       <label class="sm-check"><input type="checkbox" id="sl-s-decisions"> Decisões críticas pendentes</label>
+      <label class="sm-check"><input type="checkbox" id="sl-s-deliveries" checked> Nomes das entregas ou cards atrasados e do que vem a seguir</label>
       <label class="sm-check" id="sl-s-budget-wrap"><input type="checkbox" id="sl-s-budget"> Orçamento em percentual</label>
+      <label class="sm-check"><input type="checkbox" id="sl-s-risks"> Riscos em aberto</label>
     </fieldset>
     <div><div class="field-label"><label for="sl-note">Recado do gerente (aparece na página)</label></div><textarea class="input" id="sl-note" maxlength="600" rows="3" placeholder="O que está sendo feito e o que muda até a próxima posição"></textarea></div>
     <div class="btn-row"><button class="btn btn-sm btn-acc" id="sl-make" onclick="StatusLink.create()"><i class="ti ti-link"></i>Gerar Link</button></div>
@@ -12623,6 +12623,7 @@ const SheetImport = (() => {
 
   const clampInt = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(n)));
   const MAX_TEXT = 300;
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; // célula com "constructor" não vira valor
   const cell = (row, map, key) => (map[key] == null || map[key] < 0) ? '' : String(row[map[key]] == null ? '' : row[map[key]]).trim();
   const raw = (row, map, key) => (map[key] == null || map[key] < 0) ? null : row[map[key]];
   // Texto que vira célula de planilha ao exportar não deve poder executar fórmula (CSV injection)
@@ -12709,7 +12710,7 @@ const SheetImport = (() => {
         if(amount == null || amount < 0) { err(i, `"${label}": valor inválido — ignorada.`); return; }
         const date = SheetParse.parseDate(raw(r, map, 'date')) || ctx.today || '';
         if(cell(r, map, 'date') && !SheetParse.parseDate(raw(r, map, 'date'))) warn(i, `"${label}": data não reconhecida — usada a data de hoje.`);
-        const kind = KIND[SheetParse.norm(cell(r, map, 'kind'))] || 'real';
+        const kind = own(KIND, SheetParse.norm(cell(r, map, 'kind'))) || 'real';
         const key = SheetParse.norm(label) + '|' + amount + '|' + date;
         if(seen.has(key)) { warn(i, `"${label}" (mesmo valor e data) já existe — não duplicado.`); return; }
         seen.add(key);
@@ -12726,9 +12727,9 @@ const SheetImport = (() => {
         if(p == null || im == null || p < 1 || p > 5 || im < 1 || im > 5) { err(i, `"${title}": probabilidade e impacto devem estar entre 1 e 5 — ignorado.`); return; }
         if(seen.has(SheetParse.norm(title))) { warn(i, `"${title}" já existe — não duplicado.`); return; }
         seen.add(SheetParse.norm(title));
-        out.push({ title, category: CATEGORY[SheetParse.norm(cell(r, map, 'category'))] || 'outros', probability: Math.round(p), impact: Math.round(im),
-          owner: safeText(cell(r, map, 'owner')), response: RESPONSE[SheetParse.norm(cell(r, map, 'response'))] || 'mitigar',
-          mitigation: safeText(cell(r, map, 'mitigation')), status: RSTATUS[SheetParse.norm(cell(r, map, 'status'))] || 'aberto', description: '', contingency: '', reviewOn: '' });
+        out.push({ title, category: own(CATEGORY, SheetParse.norm(cell(r, map, 'category'))) || 'outros', probability: Math.round(p), impact: Math.round(im),
+          owner: safeText(cell(r, map, 'owner')), response: own(RESPONSE, SheetParse.norm(cell(r, map, 'response'))) || 'mitigar',
+          mitigation: safeText(cell(r, map, 'mitigation')), status: own(RSTATUS, SheetParse.norm(cell(r, map, 'status'))) || 'aberto', description: '', contingency: '', reviewOn: '' });
       });
     }
 
@@ -12762,9 +12763,9 @@ const SheetImport = (() => {
           if(p == null || p < 0 || p > 100) warn(i, `"${title}": pontos inválidos (use um número de 0 a 100) — importado sem estimativa.`);
           else points = Math.round(p);
         }
-        const kindTxt = SheetParse.norm(cell(r, map, 'kind')), kind = BKIND[kindTxt] || 'historia';
-        if(kindTxt && !BKIND[kindTxt]) warn(i, `"${title}": tipo "${cell(r, map, 'kind')}" não reconhecido — usada História.`);
-        const status = BSTATUS[SheetParse.norm(cell(r, map, 'status'))] || 'todo';
+        const kindTxt = SheetParse.norm(cell(r, map, 'kind')), kind = own(BKIND, kindTxt) || 'historia';
+        if(kindTxt && !own(BKIND, kindTxt)) warn(i, `"${title}": tipo "${cell(r, map, 'kind')}" não reconhecido — usada História.`);
+        const status = own(BSTATUS, SheetParse.norm(cell(r, map, 'status'))) || 'todo';
         const spTxt = cell(r, map, 'sprint'); let sprintId = '';
         if(spTxt) { sprintId = sprintByName.get(SheetParse.norm(spTxt)) || ''; if(!sprintId) warn(i, `"${title}": a sprint "${spTxt}" não existe — o item entrou no backlog, sem sprint. Crie a sprint e atribua depois.`); }
         const pr = SheetParse.parseNumber(raw(r, map, 'priority'));
@@ -18875,10 +18876,10 @@ const Hours = (() => {
 <!-- ■ MODULE: ui/import-js -->
 <script data-module="ui/import-js">
 const ImportUi = (() => {
-  let ctx = { target:'risks', matrix:[], headerRow:0, map:{}, sheets:null, fileName:'', result:null };
+  let ctx = { target:'risks', matrix:[], headerRow:0, map:{}, sheets:null, fileName:'', result:null, source:'', notes:[] };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const el = id => document.getElementById(id);
-  const MAX_BYTES = 5 * 1024 * 1024, MAX_ROWS = 5000;
+  const MAX_BYTES = 5 * 1024 * 1024, MAX_TOOL_BYTES = 20 * 1024 * 1024, MAX_ROWS = 5000;
   const STEPS = ['1. Arquivo', '2. Colunas e prévia', '3. Resultado'];
   const ALLOWED_TARGETS = ['wbs', 'team', 'costs', 'risks', 'hours', 'backlog'];
 
@@ -18902,7 +18903,7 @@ const ImportUi = (() => {
     el('imp-target').innerHTML = ALLOWED_TARGETS.map(k => [k, SheetImport.TARGETS[k].label]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([k, l]) => `<option value="${k}"${k === ctx.target ? ' selected' : ''}>${esc(l)}</option>`).join('');
     el('imp-paste').value = '';
     el('imp-expect').textContent = expectText(ctx.target);
-    el('imp-file-hint').textContent = 'Aceita .csv, .tsv, .xlsx e .xls (até 5 MB e 5.000 linhas).';
+    el('imp-file-hint').textContent = 'Planilha (.csv, .tsv, .xlsx, .xls) até 5 MB; Trello (.json) e MS Project (.xml) até 20 MB. Máximo de 5.000 linhas.';
     show(1);
     el('modal-import').classList.remove('hidden');
   }
@@ -18916,11 +18917,17 @@ const ImportUi = (() => {
 
   async function handleFiles(files) {
     const f = files && files[0]; if(!f) return;
-    if(f.size > MAX_BYTES) { T.show('⚠️ Arquivo maior que 5 MB. Divida a planilha em partes.'); return; }
     const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const tool = ext === 'json' || ext === 'xml';
+    if(f.size > (tool ? MAX_TOOL_BYTES : MAX_BYTES)) { T.show('⚠️ Arquivo maior que ' + (tool ? '20' : '5') + ' MB. Exporte em partes.'); return; }
+    if(ext === 'mpp') { T.show('⚠️ O arquivo .mpp não é lido aqui. No MS Project use Arquivo → Salvar como → XML.'); return; }
     ctx.fileName = f.name;
     try {
-      if(ext === 'xlsx' || ext === 'xls') {
+      if(tool) {
+        const raw = await f.text(), conv = ext === 'json' ? ToolImport.fromTrello(raw) : ToolImport.fromProjectXml(raw);
+        if(!conv) { T.show(ext === 'json' ? '⚠️ Este .json não é a exportação de um quadro do Trello.' : '⚠️ Este .xml não é um projeto do MS Project.'); return; }
+        ctx.sheets = null; useConverted(conv);
+      } else if(ext === 'xlsx' || ext === 'xls') {
         T.show('Lendo planilha…');
         const XLSX = await loadXlsx();
         const wb = XLSX.read(await f.arrayBuffer(), { type:'array', cellDates:true });
@@ -18949,11 +18956,24 @@ const ImportUi = (() => {
     });
   }
 
+  // Arquivo de outra ferramenta: o destino vem do próprio arquivo
+  function useConverted(conv) {
+    if(conv.matrix.length < 2) { T.show('⚠️ Não encontrei itens neste arquivo.'); return; }
+    ctx.target = conv.target;
+    el('imp-target').value = conv.target;
+    el('imp-expect').textContent = expectText(conv.target);
+    fill(conv.matrix, conv.source, conv.notes);
+  }
   function useMatrix(matrix) {
     matrix = matrix.filter(r => r.some(c => String(c == null ? '' : c).trim() !== ''));
+    const conv = matrix.length > 1 ? ToolImport.fromTable(matrix) : null;
+    if(conv) { useConverted(conv); return; }
+    fill(matrix, '', []);
+  }
+  function fill(matrix, source, notes) {
     if(matrix.length < 2) { T.show('⚠️ Encontrei menos de 2 linhas (cabeçalho + dados).'); return; }
     if(matrix.length > MAX_ROWS + 15) { T.show(`⚠️ Planilha com mais de ${MAX_ROWS} linhas. Divida em partes.`); return; }
-    ctx.matrix = matrix;
+    ctx.matrix = matrix; ctx.source = source; ctx.notes = notes;
     ctx.headerRow = SheetImport.detectHeaderRow(matrix, ctx.target);
     ctx.map = SheetImport.autoMap(matrix[ctx.headerRow].map(String), ctx.target);
     renderStep2();
@@ -18969,6 +18989,10 @@ const ImportUi = (() => {
       pick.innerHTML = `<div class="field-label"><label for="imp-sheet">Aba da planilha</label></div><select class="input" id="imp-sheet" onchange="ImportUi.pickSheet(this.value)">${ctx.sheets.map((s, i) => `<option value="${i}"${s.matrix === ctx.matrix ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
     } else pick.style.display = 'none';
     const headers = ctx.matrix[ctx.headerRow].map(h => String(h == null ? '' : h).trim());
+    el('imp-mapwrap').open = !ctx.source; // arquivo convertido já vem mapeado: a prévia fica à vista
+    const src = el('imp-source');
+    src.style.display = ctx.source ? '' : 'none';
+    src.innerHTML = ctx.source ? `<strong>Arquivo do ${esc(ctx.source)} reconhecido</strong> e convertido: ${ctx.matrix.length - 1} linha(s). Confira a prévia.` + (ctx.notes.length ? `<ul class="imp-list">${ctx.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '') : '';
     el('imp-map').innerHTML = T_.fields.map(f => {
       const opts = '<option value="-1">— não importar —</option>' + headers.map((h, i) => `<option value="${i}"${ctx.map[f.key] === i ? ' selected' : ''}>${esc(h || '(coluna ' + (i + 1) + ')')}</option>`).join('');
       return `<label for="imp-col-${f.key}" style="font-size:12px;color:var(--t1)">${esc(f.label)}${f.req ? ' <span class="c-wa" aria-label="obrigatório">*</span>' : ''}</label><select class="input" id="imp-col-${f.key}" onchange="ImportUi.setMap('${f.key}', this.value)">${opts}</select>`;
@@ -19062,8 +19086,8 @@ const ImportUi = (() => {
       }
     } catch(e) { console.warn('Importação falhou', e); T.show('❌ A importação falhou. Nada foi duplicado; tente de novo.'); return; }
     const label = SheetImport.TARGETS[ctx.target].label;
-    Cloud.pushAuditEvent('data_import', `Importação de planilha (${label}): ${n} registro(s) de "${ctx.fileName}"`, { target: ctx.target, count: n });
-    Trail.log(`Importação de planilha: ${n} registro(s) — ${label}`, Auth.getName(), 'Importado', 'b-acc');
+    Cloud.pushAuditEvent('data_import', `Importação de ${ctx.source || 'planilha'} (${label}): ${n} registro(s) de "${ctx.fileName}"`, { target: ctx.target, count: n });
+    Trail.log(`Importação de ${ctx.source || 'planilha'}: ${n} registro(s) — ${label}`, Auth.getName(), 'Importado', 'b-acc');
     if(typeof Dashboard !== 'undefined') Dashboard.render();
     el('imp-done').innerHTML = `<div class="card card-success" style="margin-bottom:10px"><strong>${n} registro(s) importados</strong> em ${esc(label)}.</div>`
       + (r.errors.length || r.warnings.length ? `<div style="font-size:12px;color:var(--t2)">${r.errors.length} linha(s) ignorada(s) e ${r.warnings.length} aviso(s) — veja a lista na etapa anterior.</div>` : '')
@@ -19072,6 +19096,155 @@ const ImportUi = (() => {
   }
 
   return { open, close, changeTarget, back, handleFiles, usePasted, pickSheet, setMap, commit , downloadModel };
+})();
+</script>
+
+<!-- ■ MODULE: services/tool-import ─ Converte a exportação de outras ferramentas (Jira, Azure DevOps, Trello, MS Project) para a mesma tabela da importação de planilha. Lógica pura, sem DOM: só converte e avisa; quem valida e grava é services/sheet-import. -->
+<script data-module="services/tool-import">
+const ToolImport = (() => {
+  const norm = v => SheetParse.norm(v);
+  const BACKLOG = ['Item', 'Tipo', 'Pontos', 'Responsável', 'Situação', 'Sprint', 'Item pai', 'Prioridade', 'Descrição'];
+  const WBS = ['ID', 'Nome da tarefa', 'Início', 'Término', '% concluído', 'Nível', 'Predecessoras', 'Responsável'];
+  const ORPHANS = 'Bugs importados sem item pai';
+  const PRIORITY = { highest: 1, blocker: 1, critical: 1, critica: 1, 'muito alta': 1, high: 2, major: 2, alta: 2, medium: 3, media: 3, low: 4, minor: 4, baixa: 4, lowest: 5, trivial: 5, 'muito baixa': 5 };
+  const text = v => String(v == null ? '' : v).trim();
+  const plain = v => text(v).replace(/<(br|\/p|\/div|\/li)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
+  const person = v => text(v).replace(/\s*<[^>]*>\s*$/, ''); // o Azure DevOps exporta "Nome <e-mail>": o e-mail não entra
+
+  // Situação: o nome do status decide; sem ele, a categoria; sem nenhum, "A fazer" com aviso
+  function statusOf(name, category) {
+    for(const v of [name, category]) {
+      const n = norm(v); if(!n) continue;
+      if(/(revis|review|test|\bqa\b|homolog|valida)/.test(n)) return 'Em revisão';
+      if(/(conclu|\bdone\b|closed|fechad|resolv|complet|finaliz|\bfeito|^pronto$|^entregue)/.test(n)) return 'Concluído';
+      if(/(andamento|progress|doing|fazendo|desenvolv|execu|\bactive\b|\bativo\b|committed)/.test(n)) return 'Em andamento';
+      if(/(fazer|to ?do|backlog|\bnovo\b|\bnew\b|abert|\bopen\b|pendente|planej|approved|proposed|selected|a iniciar|ideia)/.test(n)) return 'A fazer';
+    }
+    return '';
+  }
+  function kindOf(v) {
+    const n = norm(v);
+    if(!n) return '';
+    if(/(bug|defect|defeito|erro|falha|incident)/.test(n)) return 'Bug';
+    if(/(epic|story|histori|product backlog item|requirement|requisito|feature|funcionalidade)/.test(n)) return 'História';
+    return 'Tarefa';
+  }
+
+  function notes() {
+    const unknown = new Set(); let epics = 0, orphans = 0;
+    return {
+      status(name, category) { const r = statusOf(name, category); if(!r && text(name)) unknown.add(text(name)); return r || 'A fazer'; },
+      epic() { epics++; }, orphan() { orphans++; },
+      list(extra) {
+        const out = (extra || []).slice();
+        if(unknown.size) out.push('Situação não reconhecida, entrou como "A fazer": ' + [...unknown].slice(0, 6).join(', ') + (unknown.size > 6 ? '…' : '') + '.');
+        if(epics) out.push(epics + ' épico(s) entram como História.');
+        if(orphans) out.push(orphans + ' bug(s) sem item pai: ligado(s) à história "' + ORPHANS + '", porque todo bug precisa de um item pai. Troque o pai depois no cartão.');
+        return out;
+      }
+    };
+  }
+  // Todo bug precisa de item pai: resolve a referência para o título; sem pai válido, junta numa história própria
+  function finish(items, log, extra) {
+    const titles = new Map(); items.forEach(x => { if(x.kind !== 'Bug') [x.key, x.uid, x.title].forEach(k => { if(k) titles.set(norm(k), x.title); }); });
+    let needs = false;
+    const rows = items.map(x => {
+      let parent = '';
+      if(x.kind === 'Bug') { parent = titles.get(norm(x.parent)) || ''; if(!parent) { parent = ORPHANS; needs = true; log.orphan(); } }
+      return [x.title, x.kind, x.points, x.assignee, x.status, x.sprint, parent, x.priority, x.description];
+    });
+    if(needs) rows.unshift([ORPHANS, 'História', '', '', 'A fazer', '', '', '', 'Criada pela importação para os bugs que vieram sem item pai.']);
+    return { matrix: [BACKLOG, ...rows], notes: log.list(extra) };
+  }
+
+  // Colunas de cada exportação em tabela (inglês e português). A primeira que existir vale.
+  const CSV = {
+    jira: { label: 'Jira', title: ['summary', 'resumo'], uid: ['issue id', 'id da item', 'id do item', 'id do ticket'], key: ['issue key', 'chave da item', 'chave do item', 'chave do ticket', 'chave'],
+      kind: ['issue type', 'tipo de item', 'tipo de ticket'], status: ['status'], category: ['status category', 'categoria do status', 'categoria de status'],
+      points: ['custom field story points', 'campo personalizado story points', 'story points', 'custom field story point estimate', 'story point estimate'],
+      assignee: ['assignee', 'responsavel'], sprint: ['sprint'], parent: ['parent', 'parent key', 'parent id', 'pai', 'id pai', 'custom field epic link'], priority: ['priority', 'prioridade'], description: ['description', 'descricao'] },
+    azure: { label: 'Azure DevOps', title: ['title', 'titulo', 'title 1', 'title 2', 'title 3', 'title 4', 'titulo 1', 'titulo 2', 'titulo 3', 'titulo 4'], uid: ['id'], key: [],
+      kind: ['work item type', 'tipo de item de trabalho'], status: ['state', 'estado'], category: [], points: ['story points', 'effort', 'esforco', 'pontos de historia'],
+      assignee: ['assigned to', 'atribuido a'], sprint: ['iteration path', 'caminho de iteracao'], parent: ['parent', 'pai'], priority: ['priority', 'prioridade'], description: ['description', 'descricao'] },
+    trello: { label: 'Trello', title: ['card name'], uid: ['card id'], key: [], kind: ['labels'], status: ['list name'], category: [], points: [], assignee: ['members'], sprint: [], parent: [], priority: [], description: ['card description'] }
+  };
+  function detect(headers) {
+    const h = new Set((headers || []).map(norm)), has = list => list.some(x => h.has(x));
+    if(has(CSV.azure.kind) && has(CSV.azure.title) && has(CSV.azure.status)) return 'azure';
+    if(has(CSV.jira.title) && (has(CSV.jira.uid) || has(CSV.jira.key) || has(CSV.jira.kind))) return 'jira';
+    if(h.has('card name') && h.has('list name')) return 'trello';
+    return '';
+  }
+  // Exportação em tabela já lida (linha 0 = cabeçalho). Devolve null se não for de ferramenta conhecida.
+  function fromTable(matrix) {
+    const source = detect((matrix[0] || []).map(String)); if(!source) return null;
+    const spec = CSV[source], hs = matrix[0].map(norm), log = notes();
+    const cols = names => { const out = []; (names || []).forEach(n => hs.forEach((h, i) => { if(h === n) out.push(i); })); return out; };
+    const at = {}; Object.keys(spec).forEach(k => { if(k !== 'label') at[k] = cols(spec[k]); });
+    const first = (r, list) => { for(const i of list) { if(text(r[i])) return text(r[i]); } return ''; };
+    const last = (r, list) => { for(let k = list.length - 1; k >= 0; k--) { if(text(r[list[k]])) return text(r[list[k]]); } return ''; }; // Jira repete a coluna Sprint: vale a mais recente
+    const items = [];
+    matrix.slice(1).forEach(r => {
+      const title = first(r, at.title); if(!title) return;
+      const rawKind = first(r, at.kind);
+      if(/epic|epico/.test(norm(rawKind))) log.epic();
+      let sprint = source === 'azure' ? '' : last(r, at.sprint);
+      if(source === 'azure') { const path = first(r, at.sprint).split('\\').filter(Boolean); if(path.length > 1) sprint = path[path.length - 1]; }
+      const prio = first(r, at.priority), list = first(r, at.status);
+      items.push({ title, uid: first(r, at.uid), key: first(r, at.key), kind: source === 'trello' ? (/bug|erro|falha/.test(norm(rawKind)) ? 'Bug' : 'Tarefa') : (kindOf(rawKind) || 'História'),
+        points: first(r, at.points), assignee: person(first(r, at.assignee).split(source === 'trello' ? ',' : '\n')[0]), status: log.status(list, first(r, at.category)), sprint,
+        parent: first(r, at.parent), priority: (Object.prototype.hasOwnProperty.call(PRIORITY, norm(prio)) && PRIORITY[norm(prio)]) || prio, description: plain(first(r, at.description)) });
+    });
+    return { source: spec.label, target: 'backlog', ...finish(items, log) };
+  }
+
+  // Trello: arquivo JSON do quadro (Menu do quadro → Imprimir, exportar e compartilhar → Exportar como JSON)
+  function fromTrello(json) {
+    let data; try { data = typeof json === 'string' ? JSON.parse(json) : json; } catch(e) { return null; }
+    if(!data || !Array.isArray(data.cards) || !Array.isArray(data.lists)) return null;
+    const lists = new Map(data.lists.map(l => [l.id, l])), members = new Map((data.members || []).map(m => [m.id, m.fullName || m.username || '']));
+    const log = notes(); let archived = 0, extraMembers = 0;
+    const items = [];
+    data.cards.forEach(c => {
+      const list = lists.get(c.idList);
+      if(c.closed || (list && list.closed)) { archived++; return; }
+      const title = text(c.name); if(!title) return;
+      const labels = (c.labels || []).map(l => l.name || '').join(' ');
+      if((c.idMembers || []).length > 1) extraMembers++;
+      items.push({ title, uid: c.id, key: c.shortLink || '', kind: /bug|erro|falha/.test(norm(labels)) ? 'Bug' : 'Tarefa', points: '', assignee: members.get((c.idMembers || [])[0]) || '',
+        status: c.dueComplete ? 'Concluído' : log.status(list && list.name), sprint: '', parent: '', priority: '', description: text(c.desc) });
+    });
+    const extra = [];
+    if(archived) extra.push(archived + ' card(s) arquivado(s) no Trello ficaram de fora.');
+    if(extraMembers) extra.push(extraMembers + ' card(s) com mais de um membro: entra o primeiro como responsável.');
+    return { source: 'Trello', target: 'backlog', ...finish(items, log, extra) };
+  }
+
+  // MS Project: Arquivo → Salvar como → XML. O .mpp não é lido no navegador.
+  function fromProjectXml(xml) {
+    const s = String(xml || '');
+    if(!/<Project[\s>]/.test(s) || !/<Tasks>/.test(s)) return null;
+    const decode = v => v.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    const tag = (block, name) => { const m = block.match(new RegExp('<' + name + '>([^<]*)</' + name + '>')); return m ? decode(m[1]).trim() : ''; };
+    // Varredura por posição (tempo linear): um arquivo malformado não trava a aba
+    const blocks = (src, name) => { const open = '<' + name + '>', close = '</' + name + '>', out = []; let i = src.indexOf(open); while(i >= 0) { const end = src.indexOf(close, i + open.length); if(end < 0) break; out.push(src.slice(i, end + close.length)); i = src.indexOf(open, end + close.length); } return out; };
+    const without = (block, name) => blocks(block, name).reduce((t, b) => t.replace(b, ''), block);
+    const section = name => { const i = s.indexOf('<' + name + '>'), end = s.lastIndexOf('</' + name + '>'); return i >= 0 && end > i ? s.slice(i + name.length + 2, end) : ''; };
+    const resources = new Map(blocks(section('Resources'), 'Resource').map(r => [tag(r, 'UID'), tag(r, 'Name')]));
+    const assigned = new Map();
+    blocks(section('Assignments'), 'Assignment').forEach(a => { const name = resources.get(tag(a, 'ResourceUID')), uid = tag(a, 'TaskUID'); if(name) assigned.set(uid, (assigned.get(uid) || []).concat(name)); });
+    const rows = []; let deep = 0;
+    blocks(section('Tasks'), 'Task').forEach(t => {
+      const preds = blocks(t, 'PredecessorLink').map(p => tag(p, 'PredecessorUID')).filter(Boolean);
+      const own = ['PredecessorLink', 'Baseline', 'ExtendedAttribute', 'TimephasedData', 'OutlineCode'].reduce(without, t); // blocos internos repetem Start e Finish
+      const level = Number(tag(own, 'OutlineLevel') || 1), name = tag(own, 'Name'), uid = tag(own, 'UID');
+      if(!name || level < 1 || tag(own, 'IsNull') === '1') return; // nível 0 é a linha-resumo do próprio projeto
+      if(level > 2) deep++;
+      rows.push([uid, name, tag(own, 'Start').slice(0, 10), tag(own, 'Finish').slice(0, 10), tag(own, 'PercentComplete') || '0', Math.min(level, 2), preds.join(';'), (assigned.get(uid) || []).join(', ')]);
+    });
+    return { source: 'MS Project', target: 'wbs', matrix: [WBS, ...rows], notes: deep ? [deep + ' tarefa(s) abaixo do 2º nível viraram subtarefas da entrega.'] : [] };
+  }
+  return { detect, fromTable, fromTrello, fromProjectXml, statusOf, ORPHANS };
 })();
 </script>
 
@@ -24527,10 +24700,10 @@ const WBS = (() => {
 <div class="modal-ov hidden" id="modal-import" onclick="if(event.target===this)ImportUi.close()">
   <div class="modal-box" style="width:720px;max-height:92vh;overflow:auto" role="dialog" aria-modal="true" aria-labelledby="imp-title">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div class="modal-title" id="imp-title">Importar Planilha</div>
+      <div class="modal-title" id="imp-title">Importar Dados</div>
       <button class="btn btn-sm" onclick="ImportUi.close()" aria-label="Fechar"><i class="ti ti-x"></i></button>
     </div>
-    <div class="modal-sub">Traga dados de Excel, CSV ou exportação do MS Project. Nada é apagado: o que já existe fica como está.</div>
+    <div class="modal-sub">Traga dados de Excel, CSV, Jira, Azure DevOps, Trello ou MS Project. Nada é apagado: o que já existe fica como está.</div>
     <div class="imp-steps" id="imp-steps"></div>
 
     <div id="imp-step-1">
@@ -24540,9 +24713,17 @@ const WBS = (() => {
         <i class="ti ti-file-spreadsheet" style="font-size:22px;display:block;margin-bottom:6px"></i>
         Arraste o arquivo aqui ou
         <label class="btn btn-sm btn-acc" for="imp-file" style="margin-left:4px;cursor:pointer">Escolher arquivo</label>
-        <input type="file" id="imp-file" accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none" onchange="ImportUi.handleFiles(this.files);this.value=''">
+        <input type="file" id="imp-file" accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.xml,.mpp" style="display:none" onchange="ImportUi.handleFiles(this.files);this.value=''">
         <div style="font-size:11px;color:var(--t3);margin-top:6px" id="imp-file-hint"></div>
       </div>
+      <details class="imp-how" style="margin-top:10px;font-size:12px;color:var(--t2)"><summary style="cursor:pointer;min-height:24px">Como Exportar de Outra Ferramenta</summary>
+        <ul class="imp-list">
+          <li><strong>Azure DevOps</strong>: abra uma consulta e use “Exportar para CSV”.</li>
+          <li><strong>Jira</strong>: na lista de itens, “Exportar → CSV (todos os campos)”.</li>
+          <li><strong>MS Project</strong>: “Arquivo → Salvar como → XML”.</li>
+          <li><strong>Trello</strong>: no menu do quadro, “Imprimir, exportar e compartilhar → Exportar como JSON”.</li>
+        </ul>
+      </details>
       <div style="margin-top:12px"><div class="field-label"><label for="imp-paste">…ou cole as células copiadas do Excel</label><span class="help-q" data-help="No Excel, selecione as células (com o cabeçalho), copie com Ctrl+C e cole aqui. Serve quando você não quer salvar um arquivo." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
         <textarea class="input" id="imp-paste" rows="4" style="font-family:var(--font-mono);font-size:11.5px;resize:vertical" placeholder="Copie as linhas (com o cabeçalho) no Excel e cole aqui"></textarea>
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-sm btn-acc" onclick="ImportUi.usePasted()"><i class="ti ti-arrow-right"></i>Usar Texto Colado</button></div>
@@ -24553,8 +24734,11 @@ const WBS = (() => {
 
     <div id="imp-step-2" style="display:none">
       <div id="imp-sheet-pick" style="display:none;margin-bottom:10px"></div>
+      <div id="imp-source" class="card" role="status" style="display:none;margin-bottom:10px;font-size:12.5px"></div>
+      <details id="imp-mapwrap" open><summary style="cursor:pointer;min-height:24px;font-size:12px;color:var(--t2)">Colunas de Cada Campo</summary>
       <div class="field-label" style="margin-bottom:6px">Qual coluna da planilha corresponde a cada campo? <span class="help-q" data-help="O sistema tenta reconhecer sozinho pelo nome do cabeçalho. Confira cada linha e troque se estiver errada; campos com * são obrigatórios. &quot;Não importar&quot; ignora a coluna." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
       <div class="imp-map" id="imp-map"></div>
+      </details>
       <div class="field-label" style="margin:14px 0 6px">Prévia (primeiras linhas já interpretadas) <span class="help-q" data-help="Mostra como as primeiras linhas ficarão depois de lidas (datas, números, hierarquia). Linhas com problema aparecem em &quot;ignoradas&quot;; avisos indicam ajustes automáticos. Só importa quando você clicar em Importar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
       <div class="imp-prev" id="imp-preview"></div>
       <div id="imp-issues" style="margin-top:10px"></div>

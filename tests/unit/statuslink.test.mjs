@@ -60,7 +60,7 @@ function fakeDb(link) {
   const updates = [];
   const q = (table) => {
     const o = {
-      select: () => o, eq: (c, v) => { o.f = [c, v]; return o; }, in: () => o, order: () => o, limit: () => o,
+      select: () => o, eq: (c, v) => { o.f = [c, v]; return o; }, in: () => o, order: () => o, range: () => o, limit: () => o,
       maybeSingle: async () => ({ data: link && o.f[1] === link.token_hash ? link : null, error: null }),
       update: (row) => { updates.push(row); return o; },
       then: (ok) => Promise.resolve({ data: table === 'projects' ? [{ id: 'p1', name: 'Portal' }] : [], error: null }).then(ok),
