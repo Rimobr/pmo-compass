@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.115.0'
+  version: '2.118.0'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -1745,6 +1745,13 @@ body.icons-failed i[data-fb]::before{
       <div class="cc-act"><div class="set-sub" id="ev-scope" role="status" aria-live="polite"></div><div class="btn-row"><button class="btn btn-sm" onclick="CardControl.evoClear()"><i class="ti ti-filter-off"></i>Limpar Filtros</button></div></div>
       <div id="cc-evo" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--b1)"></div>
     </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between">
+        <div class="lbl" style="margin:0">Quando Termina o Que Está Aberto<span class="help-q" data-help="O sistema repete milhares de vezes, sorteando semanas reais de entrega das últimas 12, até zerar os cards abertos. A data de 85% é a que se pode prometer: em 85 de cada 100 simulações o trabalho terminou até ela. Segue os filtros desta aba. Não considera cards novos que ainda vão entrar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+        <div><label class="set-sub" for="ev-target">Data desejada (opcional)</label><input type="date" class="input" id="ev-target" onchange="CardControl.render()"></div>
+      </div>
+      <div id="cc-fc" role="status" aria-live="polite" style="margin-top:8px"></div>
+    </div>
   </div>
 </section>
 
@@ -1791,6 +1798,11 @@ body.icons-failed i[data-fb]::before{
   <div class="card" style="margin-bottom:16px">
     <div class="lbl"><i class="ti ti-gavel"></i>Precisa da Sua Decisão Agora<span class="help-q" data-help="Junta, de todos os projetos, o que hoje fica espalhado em telas diferentes: decisões críticas pendentes, mudanças de escopo sem aprovação e pessoas sobrealocadas entre projetos. Clique em qualquer item pra ir direto resolver." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
     <div id="execview-inbox-root"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="lbl"><i class="ti ti-scale"></i>Valor Entregue em 90 Dias<span class="help-q" data-help="Compara os últimos 90 dias com os 90 anteriores, em todos os projetos que você acessa, só com o que o sistema registrou: cards concluídos, dias até concluir, entregas que voltaram de etapa, dias para resolver impedimento e riscos encerrados. Medianas e percentual pedem ao menos 3 casos; sem isso aparece “sem dados”." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+    <div id="execview-value-root"></div>
   </div>
 
   <div class="card">
@@ -2251,7 +2263,7 @@ body.icons-failed i[data-fb]::before{
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 table th{text-align:left}
 table th.num,table td.num{text-align:right;white-space:nowrap}
-.tbl-wrap{max-width:100%;overflow-x:auto}
+.tbl-wrap{max-width:100%;overflow-x:auto;position:relative}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);padding:6px 8px;border-bottom:1px solid var(--b2);vertical-align:bottom}
 .tbl td{padding:8px;border-bottom:1px solid var(--b1);color:var(--t1);vertical-align:top;overflow-wrap:anywhere}
@@ -16057,6 +16069,16 @@ const Agile = (() => {
   const titles = () => { load(); return items.map(i => i.title); };
   const sprintRefs = () => { load(); return sprints.map(s => ({ id: s.id, name: s.name })); };
   const itemRefs = () => { load(); return items.map(i => ({ id: i.id, title: i.title, kind: i.kind, sprintId: i.sprintId || '' })); };
+  // Projeto-modelo: épicos sobem primeiro (o banco exige que existam antes das histórias ligadas a eles)
+  async function addTemplate(rows) {
+    load();
+    const eps = rows.filter(x => x.kind === 'epico'), rest = rows.filter(x => x.kind !== 'epico');
+    epics.push(...eps); items.push(...rest);
+    rows.forEach(track);
+    saveItems();
+    if(typeof Cloud !== 'undefined') { Cloud.pushMany('backlog_items', eps); await Cloud.flush(); Cloud.pushMany('backlog_items', rest); }
+    renderAll();
+  }
   function addMany(rows) {
     load();
     let rank = Math.max(0, ...items.map(x => x.rank || 0));
@@ -16226,7 +16248,7 @@ const Agile = (() => {
     openItem, closeItem, saveItem, deleteItem, openSprint, closeSprint, saveSprint, deleteSprint, startSprint, closeSprintNow, checkDates, openRules, closeRules, editRule, ruleField, ruleAct, ruleAddAct, ruleDelAct, ruleCancel, ruleSave, toggleRule, deleteRule, renderDue, openDue, closeDue, dueChoose, runDue, exportXlsx,
     titles, sprintRefs, addMany, openPlan, openPlanNext, closePlan, recalcPlan, applyPlan, setDaysOff, useTeamCapacity,
     aiEstimate, applyAi, closeAi, openBoardCfg, closeBoardCfg, saveBoardCfg, resetBoardCfg, addCol, removeCol, addLane, removeLane, setLaneName, setLaneEstimate, setLaneSel, toggleLane, setPolicyMove, setPolicyCol, openImpediments, closeImpediments, resolveImpediment, setPolicyBehalf, addGate, removeGate, setGate, setTemplate, checkToggle, checkAdd, checkDel, openBehalf, closeBehalf, confirmBehalf, moveCol, colDragStart, colDragOver, colDrop, setColLabel, setColWip, setCardField,
-    cfgNow: () => { load(); return cfg; }, kindChanged, prioOptions, prioQueueHtml, prioFor, sugRender, sugUse, askReturn, epicList: () => { load(); return epics.slice(); }, evidCount, kindPicked, syncSprintLock, sprintDur, openBugFor, itemRefs, openUrgent, nextBugId, sprintRefsAll, createBug, quickItem, parentPicked, openFile, removeFile };
+    cfgNow: () => { load(); return cfg; }, kindChanged, prioOptions, prioQueueHtml, prioFor, sugRender, sugUse, askReturn, epicList: () => { load(); return epics.slice(); }, evidCount, kindPicked, syncSprintLock, sprintDur, openBugFor, itemRefs, addTemplate, openUrgent, nextBugId, sprintRefsAll, createBug, quickItem, parentPicked, openFile, removeFile };
 })();
 </script>
 
@@ -19248,6 +19270,128 @@ const ToolImport = (() => {
 })();
 </script>
 
+<!-- ■ MODULE: services/delivery-forecast ─ Previsão de término por simulação (Monte Carlo): repete semanas reais de entrega, sorteadas, até zerar o que está aberto. Lógica pura, sem DOM; sorteio com semente fixa, para o resultado não mudar a cada redesenho. -->
+<script data-module="services/delivery-forecast">
+const DeliveryForecast = (() => {
+  const RUNS = 5000, MAX_WEEKS = 260, WINDOW = 12, MIN_WEEKS = 4, MIN_DONE = 5;
+  const add = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const days = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
+  function random(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // Cards concluídos em cada uma das últimas semanas inteiras (blocos de 7 dias antes de hoje), da mais antiga para a mais nova.
+  // Semana sem entrega conta como zero; o histórico começa na primeira entrega.
+  function weekly(doneDates, today) {
+    const ago = doneDates.filter(Boolean).map(d => days(String(d).slice(0, 10), today)).filter(n => n > 0);
+    if(!ago.length) return [];
+    const n = Math.min(WINDOW, Math.ceil(Math.max(...ago) / 7)), out = new Array(n).fill(0);
+    ago.forEach(a => { const w = Math.ceil(a / 7) - 1; if(w < n) out[n - 1 - w]++; });
+    return out;
+  }
+  const at = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p / 100 * sorted.length) - 1))];
+  // input: { done: datas de conclusão, open: cards em aberto, today, target?: data desejada }
+  function run(input) {
+    const today = input.today, open = Math.max(0, Math.floor(input.open || 0)), hist = weekly(input.done || [], today), total = hist.reduce((a, b) => a + b, 0);
+    const base = { open, weeks: hist.length, done: total, avg: hist.length ? Math.round(total / hist.length * 10) / 10 : 0 };
+    if(!open) return Object.assign(base, { ok: false, why: 'vazio' });
+    if(hist.length < MIN_WEEKS || total < MIN_DONE) return Object.assign(base, { ok: false, why: 'historico', needWeeks: MIN_WEEKS, needDone: MIN_DONE });
+    const rnd = random(open * 7919 + total * 31 + hist.length), pick = () => hist[Math.floor(rnd() * hist.length)];
+    const weeks = [];
+    for(let r = 0; r < RUNS; r++) { let left = open, w = 0; while(left > 0 && w < MAX_WEEKS) { left -= pick(); w++; } weeks.push(w); }
+    weeks.sort((a, b) => a - b);
+    const out = Object.assign(base, { ok: true, confidence: hist.length >= 8 && total >= 15 ? 'boa' : 'baixa', dates: [50, 70, 85, 95].map(p => { const w = at(weeks, p); return { p, weeks: w, date: add(today, w * 7), capped: w >= MAX_WEEKS }; }) });
+    if(input.target && input.target > today) {
+      const span = Math.floor(days(today, input.target) / 7);
+      const sums = []; for(let r = 0; r < RUNS; r++) { let t = 0; for(let w = 0; w < span; w++) t += pick(); sums.push(t); }
+      sums.sort((a, b) => a - b);
+      out.target = { date: input.target, weeks: span, chance: Math.round(weeks.filter(w => w <= span).length / RUNS * 100), fits: at(sums, 15) }; // fits = cabem com 85% de chance
+    }
+    return out;
+  }
+  return { run, weekly };
+})();
+</script>
+
+<!-- ■ MODULE: services/template-clone ─ Projeto-modelo: monta a cópia só da estrutura de um projeto (épicos, itens, cronograma e riscos), zerada. Lógica pura, sem DOM e sem gravar. -->
+<script data-module="services/template-clone">
+const TemplateClone = (() => {
+  const DAY = 86400000, ms = iso => Date.parse(iso + 'T12:00:00Z');
+  const shift = (iso, n) => iso ? new Date(ms(String(iso).slice(0, 10)) + n * DAY).toISOString().slice(0, 10) : '';
+  const clean = d => String(d || '').replace(/\n*\*{36}[\s\S]*?\*{36}/g, '').trim(); // blocos de baixa da correção são história do projeto de origem
+  // src: { backlog, wbs, risks } · opts: { today, start, rid(prefix) }
+  // Não vêm: pessoas, situação, sprint, datas reais, avanço, comentários, anexos, histórico nem bugs.
+  function build(src, opts) {
+    const items = (src.backlog || []).filter(i => i && i.kind !== 'bug');
+    const map = {}; let ne = 0, nu = 0;
+    const pad = n => String(n).padStart(3, '0');
+    items.forEach(i => { map[i.id] = i.kind === 'epico' ? 'EP-' + pad(++ne) : 'US-' + pad(++nu); });
+    const backlog = items.slice().sort((a, b) => (a.rank || 0) - (b.rank || 0)).map((i, k) => {
+      const it = { id: map[i.id], title: i.title, description: clean(i.description), kind: i.kind || 'historia', status: 'todo', points: i.kind === 'epico' ? '' : (i.points === undefined ? '' : i.points), assignee: '', sprintId: '', rank: k + 1, createdOn: opts.today, doneOn: '' };
+      if(i.epicId && map[i.epicId]) it.epicId = map[i.epicId];
+      return it;
+    });
+    // Cronograma: mesma duração e mesmo intervalo, a partir do novo início
+    const mods = src.wbs || [];
+    const first = mods.flatMap(m => [m.start, ...(m.children || []).map(t => t.start)]).filter(Boolean).sort()[0] || '';
+    const delta = first ? Math.round((ms(opts.start || opts.today) - ms(first.slice(0, 10))) / DAY) : 0;
+    const ids = {};
+    mods.forEach(m => { ids[m.id] = opts.rid('wm'); (m.children || []).forEach(t => { ids[t.id] = opts.rid('wt'); }); });
+    const node = x => ({ id: ids[x.id], label: x.label, status: 'neu', pct: 0, start: shift(x.start, delta), end: shift(x.end, delta), startActual: null, endActual: null, responsavel: '', critical: false, predecessors: (x.predecessors || []).map(p => typeof p === 'string' ? ids[p] : (p && ids[p.id] ? Object.assign({}, p, { id: ids[p.id] }) : null)).filter(Boolean) });
+    const wbs = mods.map(m => Object.assign(node(m), { children: (m.children || []).map(node) }));
+    const risks = (src.risks || []).map(r => ({ title: r.title, description: r.description || '', category: r.category || 'outros', probability: r.probability, impact: r.impact, response: r.response || 'mitigar', mitigation: r.mitigation || '', contingency: r.contingency || '', status: 'aberto', owner: '', reviewOn: '' }));
+    return { backlog, wbs, risks, counts: { epics: ne, items: nu, deliveries: wbs.length, tasks: wbs.reduce((t, m) => t + m.children.length, 0), risks: risks.length } };
+  }
+  return { build };
+})();
+</script>
+
+<!-- ■ MODULE: services/value-measure ─ Valor entregue: o que o sistema já registra, nos últimos 90 dias contra os 90 anteriores. Sem estimar dinheiro. Lógica pura, sem DOM. -->
+<script data-module="services/value-measure">
+const ValueMeasure = (() => {
+  const MIN = 3;
+  const day = v => String(v || '').slice(0, 10);
+  const ms = iso => Date.parse(iso + 'T12:00:00Z');
+  const diff = (a, b) => Math.round((ms(b) - ms(a)) / 86400000);
+  const median = l => { const a = l.slice().sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const came = (card, cols) => { const at = {}; cols.forEach((c, i) => { at[c.label] = i; }); return (card.history || []).some(h => h && h.field === 'Situação' && at[h.from] != null && at[h.to] != null && at[h.to] < at[h.from]); };
+  const METRICS = [
+    { key: 'done', label: 'Cards Concluídos', unit: '', better: 'up', fix: 'limite o que fica em andamento ao mesmo tempo e termine antes de começar outro.' },
+    { key: 'lead', label: 'Dias até Concluir', unit: 'd', better: 'down', fix: 'quebre os itens grandes e olhe no Controle de Cards a etapa onde eles mais param.' },
+    { key: 'rework', label: 'Entregas que Voltaram', unit: '%', better: 'down', fix: 'combine o critério de aceite antes de começar e veja no Controle de Cards de qual etapa os cards voltam.' },
+    { key: 'imp', label: 'Dias para Resolver Impedimento', unit: 'd', better: 'down', fix: 'dê dono e prazo a cada impedimento no dia em que surge e leve à diretoria o que passar de 3 dias.' },
+    { key: 'risk', label: 'Riscos Encerrados', unit: '', better: 'up', fix: 'revise os riscos abertos na próxima reunião e encerre o que já passou.' }
+  ];
+  // input: { today, days, projects: [{ name, items, cols, impediments, risks }] }
+  function compute(input) {
+    const span = input.days || 90, today = input.today;
+    const windowOf = d => { if(!d) return ''; const n = diff(day(d), today); return n >= 0 && n < span ? 'now' : n >= span && n < span * 2 ? 'before' : ''; };
+    const acc = () => ({ done: 0, lead: [], back: 0, imp: [], risk: 0 });
+    const tot = { now: acc(), before: acc() }, per = [];
+    (input.projects || []).forEach(p => {
+      const mine = { now: acc(), before: acc() };
+      const put = (w, fn) => { fn(tot[w]); fn(mine[w]); };
+      (p.items || []).forEach(c => {
+        if(!c || c.kind === 'epico' || c.status !== 'done') return;
+        const w = windowOf(c.doneOn); if(!w) return;
+        const back = came(c, p.cols || []);
+        put(w, a => { a.done++; if(back) a.back++; if(c.createdOn) a.lead.push(Math.max(0, diff(day(c.createdOn), day(c.doneOn)))); });
+      });
+      (p.impediments || []).forEach(i => { const w = i.status === 'resolvido' && windowOf(i.resolvedOn); if(w && i.createdOn) put(w, a => a.imp.push(Math.max(0, diff(day(i.createdOn), day(i.resolvedOn))))); });
+      (p.risks || []).forEach(r => { const w = r.status === 'encerrado' && windowOf(r.closedOn); if(w) put(w, a => { a.risk++; }); });
+      per.push({ name: p.name, v: mine });
+    });
+    const value = (a, key) => key === 'done' ? a.done || null : key === 'risk' ? a.risk || null
+      : key === 'rework' ? (a.done >= MIN ? Math.round(a.back / a.done * 100) : null)
+      : ((key === 'lead' ? a.lead : a.imp).length >= MIN ? Math.round(median(key === 'lead' ? a.lead : a.imp)) : null);
+    const rows = METRICS.map(m => {
+      const now = value(tot.now, m.key), before = value(tot.before, m.key);
+      const verdict = now == null || before == null ? 'sem' : now === before ? 'igual' : (now > before) === (m.better === 'up') ? 'melhorou' : 'piorou';
+      return Object.assign({}, m, { now, before, verdict, projects: per.map(p => ({ name: p.name, now: value(p.v.now, m.key), before: value(p.v.before, m.key) })).filter(p => p.now != null || p.before != null) });
+    });
+    return { days: span, rows };
+  }
+  return { compute };
+})();
+</script>
+
 <!-- ■ MODULE: services/plan-vs-real ─ Sistêmico × real da gestão: para cada coisa que tem prazo de tratamento (impedimento, decisão, revisão de risco, contato com parte interessada) o sistema calcula o que seria o esperado e compara com o que realmente aconteceu. O esperado vem do histórico do próprio projeto (mediana) ou de uma regra explícita; sem base, "sem dados". Lógica pura, sem DOM. -->
 <script data-module="services/plan-vs-real">
 const PlanVsReal = (() => {
@@ -21882,7 +22026,23 @@ const ExecView = (() => {
     const projects = DB.listPortfolio();
     renderFinancial(projects);
     renderInbox(projects);
+    renderValue(projects);
     await renderTrend();
+  }
+
+  function renderValue(projects) {
+    const root = document.getElementById('execview-value-root'); if(!root) return;
+    const get = (id, t) => DB.getForProject(id, t) || [];
+    const r = ValueMeasure.compute({ today: Clock.iso(Clock.today()), projects: projects.map(p => ({ name: p.name, items: get(p.id, 'backlog'), cols: AgileCalc.cols(DB.getForProject(p.id, 'agileConfig') || {}), impediments: get(p.id, 'impediments'), risks: get(p.id, 'risks') })) });
+    if(r.rows.every(x => x.now == null && x.before == null)) { root.innerHTML = '<div class="rk-empty">Sem dados ainda: conclua cards, resolva impedimentos ou encerre riscos para o sistema comparar os períodos.</div>'; return; }
+    const show = (x, v) => v == null ? 'sem dados' : v + (x.unit === '%' ? '%' : x.unit === 'd' ? ' d' : '');
+    const read = x => x.verdict === 'sem' ? '<span class="c-ne">Sem base para comparar</span>' : x.verdict === 'igual' ? 'Igual' : x.verdict === 'melhorou' ? '<b class="c-up">Melhorou</b>' : '<b class="c-wa">Piorou</b>';
+    const worse = r.rows.filter(x => x.verdict === 'piorou');
+    root.innerHTML = '<div class="tbl-wrap"><table class="tbl" data-nodrag="1"><thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Antes</th><th scope="col" class="num">Agora</th></tr></thead><tbody>'
+      + r.rows.map(x => '<tr><td>' + escapeHtml(x.label) + '<div class="set-sub">' + read(x) + '</div>' + (x.projects.length ? '<details class="set-sub"><summary style="cursor:pointer;min-height:24px">Por projeto</summary>' + x.projects.map(p => escapeHtml(p.name) + ': ' + show(x, p.before) + ' → ' + show(x, p.now)).join('<br>') + '</details>' : '') + '</td><td class="num">' + show(x, x.before) + '</td><td class="num"><b>' + show(x, x.now) + '</b></td></tr>').join('')
+      + '</tbody></table></div>'
+      + (worse.length ? '<div style="margin-top:8px;font-size:12.5px;line-height:1.6"><b>Como corrigir o que piorou:</b><ul class="imp-list">' + worse.map(x => '<li><b>' + escapeHtml(x.label) + ':</b> ' + escapeHtml(x.fix) + '</li>').join('') + '</ul></div>' : '')
+      + '<div class="set-sub" style="margin-top:6px">Antes = de 180 a 90 dias atrás. Agora = últimos 90 dias. Projeto novo só conta em Agora: confira o detalhe por projeto. Não estima dinheiro.</div>';
   }
 
   // ── Financeiro consolidado ────────────────────────────────────────────────────────────────
@@ -22997,7 +23157,7 @@ const CardControl = (() => {
   // Evolução das entregas: por sprint (entraram, concluídos, transbordo), por semana ou por mês; segue Projeto, Responsável, Tipo e Busca
   let evoMode = 'sprint';
   function evoSet(m) { evoMode = m; render(); }
-  function evoClear() { ['ev-proj', 'ev-who', 'ev-kind'].forEach(id => { if(el(id)) el(id).value = ''; }); render(); }
+  function evoClear() { ['ev-proj', 'ev-who', 'ev-kind', 'ev-target'].forEach(id => { if(el(id)) el(id).value = ''; }); render(); }
   // Abas: Cards (filtros, números, pizza, quadro e lista, tudo sob os mesmos filtros) e Evolução das Entregas (filtros próprios)
   function tab(t) {
     const evo = t === 'evo';
@@ -23006,9 +23166,32 @@ const CardControl = (() => {
   }
   const pct = (a, b) => b ? Math.round(a / b * 100) : null;
   function weekStart(iso) { const d = new Date(iso + 'T00:00:00Z'), k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); }
+  function fcRender(base, today) {
+    const box = el('cc-fc'); if(!box) return;
+    const br = iso => iso.split('-').reverse().join('/');
+    const f = DeliveryForecast.run({ today, open: base.filter(r => !r.a.done).length, done: base.filter(r => r.a.done).map(r => r.dn), target: el('ev-target').value });
+    if(!f.ok) {
+      box.innerHTML = f.why === 'vazio' ? '<div class="rk-empty">Nenhum card em aberto com esses filtros.</div>'
+        : '<div class="rk-empty"><b>Sem dados suficientes para prever.</b> São precisas ' + f.needWeeks + ' semanas de histórico e ' + f.needDone + ' cards concluídos (há ' + f.weeks + ' e ' + f.done + '). <b>Como resolver:</b> mova para Concluído o que já foi entregue; a previsão aparece sozinha.</div>';
+      return;
+    }
+    const many = new Set(base.filter(r => !r.a.done).map(r => r.p.id)).size;
+    let t = '';
+    if(f.target) {
+      const c = f.target.chance, over = f.open - f.target.fits;
+      t = '<div style="margin:8px 0"><b class="' + (c >= 85 ? 'c-up' : 'c-wa') + '">' + c + '% de chance</b> de terminar os ' + f.open + ' cards até ' + br(f.target.date) + '. '
+        + (c >= 85 ? 'Prazo seguro no ritmo atual.' : '<b>Como corrigir:</b> para ter 85% até lá, cabem ' + f.target.fits + ' card(s): tire ' + over + ' do escopo ou combine nova data. <b>Como mitigar:</b> priorize o que não pode faltar e limite o que fica em andamento ao mesmo tempo.') + '</div>';
+    }
+    const p85 = f.dates.find(d => d.p === 85);
+    box.innerHTML = '<div><b>' + f.open + ' card(s) em aberto' + (many > 1 ? ' em ' + many + ' projetos' : '') + '.</b> Data que se pode prometer (85%): <b>' + (p85.capped ? 'mais de 5 anos' : br(p85.date)) + '</b>.</div>' + t
+      + '<div class="tbl-wrap"><table class="tbl" data-nodrag="1"><thead><tr><th scope="col">Chance</th><th scope="col" class="num">Semanas</th><th scope="col" class="num">Até</th></tr></thead><tbody>'
+      + f.dates.map(d => '<tr><td>' + d.p + '%</td><td class="num">' + d.weeks + '</td><td class="num">' + (d.capped ? 'mais de 5 anos' : br(d.date)) + '</td></tr>').join('')
+      + '</tbody></table></div><div class="set-sub" style="margin-top:6px">Base: ' + f.done + ' card(s) concluídos em ' + f.weeks + ' semana(s), média de ' + String(f.avg).replace('.', ',') + ' por semana. Confiança ' + f.confidence + '.' + (f.confidence === 'baixa' ? ' Com mais semanas e entregas a previsão firma.' : '') + '</div>';
+  }
   function evoRender(g, fl) {
     const box = el('cc-evo'); if(!box) return; const fmtD = iso => iso ? iso.split('-').reverse().slice(0, 2).join('/') : '';
     const base = g.rows.filter(r => pass(r, fl)), today = fl.today;
+    fcRender(base, today);
     let lines = [], cols = [], note = '', closed = [];
     if(evoMode === 'sprint') {
       const map = {};
@@ -24096,7 +24279,7 @@ const WBS = (() => {
   <div class="modal-box" style="width:540px;max-width:96vw">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="modal-title" id="wz-title">Novo Projeto</div>
-      <button class="btn btn-sm" onclick="Wizard.close()"><i class="ti ti-x"></i></button>
+      <button class="btn btn-sm" onclick="Wizard.close()" aria-label="Fechar"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-sub" id="wz-subtitle">Configure os dados básicos do projeto</div>
 
@@ -24109,34 +24292,39 @@ const WBS = (() => {
     <!-- Step 1: Basic info -->
     <div id="wz-panel-1">
       <div class="field-group">
-        <div class="field-label" id="wz-name-lbl">Nome do projeto *</div>
+        <div class="field-label" id="wz-name-lbl"><label for="wz-name">Nome do projeto *</label></div>
         <input class="input" id="wz-name" type="text" placeholder="Ex: Portal Nexus 2.0 — Módulo Financeiro" oninput="this.classList.remove('input-error');document.getElementById('wz-name-err').style.display='none'">
         <div class="input-error-msg" id="wz-name-err" style="display:none"><i class="ti ti-alert-circle" aria-hidden="true"></i><span id="wz-name-errtxt">Informe o nome do projeto pra continuar</span></div>
       </div>
+      <div class="field-group" id="wz-tpl-wrap">
+        <div class="field-label"><label for="wz-tpl">Começar a Partir de</label><span class="help-q" data-help="Copia só a estrutura de um projeto ou quadro que já existe: épicos, itens, cronograma (com as datas deslocadas para o novo início) e riscos. Não copia pessoas, andamento, datas reais, horas, custos, comentários, anexos nem bugs." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+        <select class="input" id="wz-tpl" onchange="Wizard.tplHint()"><option value="">Em branco</option></select>
+        <div class="set-sub" id="wz-tpl-hint" role="status" aria-live="polite" style="margin-top:4px"></div>
+      </div>
       <div class="field-group wz-proj-only">
-        <div class="field-label">Cliente / empresa</div>
+        <div class="field-label"><label for="wz-client">Cliente / empresa</label></div>
         <input class="input" id="wz-client" type="text" placeholder="Ex: Grupo Faria Lima Ltda">
       </div>
       <div class="field-group wz-proj-only">
-        <div class="field-label">Área / departamento<span class="help-q" data-help="Departamento responsável (TI, Engenharia, Marketing...). Projetos da mesma área são somados nos Indicadores do Portfólio. Opcional; pode ser definida depois em Indicadores → Editar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+        <div class="field-label"><label for="wz-area">Área / departamento</label><span class="help-q" data-help="Departamento responsável (TI, Engenharia, Marketing...). Projetos da mesma área são somados nos Indicadores do Portfólio. Opcional; pode ser definida depois em Indicadores → Editar." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
         <input class="input" id="wz-area" type="text" maxlength="80" placeholder="Ex: TI">
       </div>
       <div class="g2 wz-proj-only" style="gap:10px">
         <div class="field-group">
-          <div class="field-label">Data de início</div>
+          <div class="field-label"><label for="wz-start">Data de início</label></div>
           <input class="input" id="wz-start" type="date">
         </div>
         <div class="field-group">
-          <div class="field-label">Data de entrega prevista</div>
+          <div class="field-label"><label for="wz-end">Data de entrega prevista</label></div>
           <input class="input" id="wz-end" type="date">
         </div>
       </div>
       <div class="field-group wz-proj-only">
-        <div class="field-label">Orçamento baseline (R$)</div>
+        <div class="field-label"><label for="wz-budget">Orçamento baseline (R$)</label></div>
         <input class="input" id="wz-budget" type="number" placeholder="Ex: 300000">
       </div>
       <div class="field-group wz-proj-only">
-        <div class="field-label">Objetivo principal</div>
+        <div class="field-label"><label for="wz-goal">Objetivo principal</label></div>
         <textarea class="input" id="wz-goal" rows="2" placeholder="Descreva o que o projeto precisa entregar..."></textarea>
       </div>
     </div>
@@ -24150,17 +24338,17 @@ const WBS = (() => {
     <div id="wz-panel-3" style="display:none">
       <p style="font-size:12.5px;color:var(--t2);margin-bottom:12px">Alimente o contexto inicial da IA. Quanto mais informação, melhor a qualidade das recomendações.</p>
       <div class="field-group">
-        <div class="field-label">Principais riscos conhecidos</div>
-        <div class="field-hint">A IA vai monitorar esses riscos nos documentos que você adicionar</div>
+        <div class="field-label"><label for="wz-risks">Principais riscos conhecidos</div>
+        <div class="field-hint">A IA vai monitorar esses riscos nos documentos que você adicionar</label></div>
         <textarea class="input" id="wz-risks" rows="2" placeholder="Ex: integração com sistema legado, equipe distribuída, prazo agressivo..."></textarea>
       </div>
       <div class="field-group">
-        <div class="field-label">Projetos similares de referência</div>
-        <div class="field-hint">A IA vai comparar padrões com estes projetos</div>
+        <div class="field-label"><label for="wz-refs">Projetos similares de referência</div>
+        <div class="field-hint">A IA vai comparar padrões com estes projetos</label></div>
         <input class="input" id="wz-refs" type="text" placeholder="Ex: Portal Nexus v1, PRJ-67, Valdori Distribuidora">
       </div>
       <div class="field-group">
-        <div class="field-label">Metodologia<span class="help-q" data-help="Define quais telas aparecem no menu deste projeto. Ágil esconde as telas de plano rígido (linha de base, controle formal de mudanças, estimativas, What-If e RACI); Cascata e Híbrido mostram todas. Nada é apagado e dá para mudar depois em Configurações → Perfil de PMO." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
+        <div class="field-label"><label for="wz-method">Metodologia</label><span class="help-q" data-help="Define quais telas aparecem no menu deste projeto. Ágil esconde as telas de plano rígido (linha de base, controle formal de mudanças, estimativas, What-If e RACI); Cascata e Híbrido mostram todas. Nada é apagado e dá para mudar depois em Configurações → Perfil de PMO." onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>
         <select class="input" id="wz-method" aria-label="Metodologia do projeto">
           <option value="agil">Ágil (Scrum ou Kanban)</option>
           <option value="cascata">Cascata (PMBOK, plano completo antes)</option>
@@ -25362,7 +25550,7 @@ const Wizard = (() => {
   let step = 1;
   const total = 3;
   const subtitles = ['Configure os dados básicos do projeto','Adicione os colaboradores da equipe','Configure o contexto inicial da IA'];
-  const setTxt = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
+  const setTxt = (id, t) => { let e = document.getElementById(id); if(e && e.querySelector('label')) e = e.querySelector('label'); if(e) e.textContent = t; };
   // Nome "igual" para quem cria: sem acento, sem maiúsculas, sem pontuação e sem "de/da/do" ("Sistema de Gestão" = "Sistema Gestão"; "Vida-Financeira" = "Vida Financeira")
   const normName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(de|da|do|das|dos)\b/g, ' ').replace(/[^a-z0-9]+/g, '');
   const sameName = (a, b) => { const x = normName(a), y = normName(b); return !!x && x === y; };
@@ -25374,8 +25562,52 @@ const Wizard = (() => {
     step = 1; board = kind === 'quadro';
     const sel = document.getElementById('wz-method'); if(sel) sel.value = board ? 'quadro' : (['agil', 'cascata', 'hibrido'].includes(kind) ? kind : 'hibrido');
     render();
+    fillTemplates();
+    if(typeof Cloud !== 'undefined' && Cloud.isSignedIn() && Cloud.pullPortfolio) Promise.resolve(Cloud.pullPortfolio()).then(tplHint).catch(() => {});
     const m = document.getElementById('modal-new-project');
     if(m) m.classList.remove('hidden');
+  }
+  const isBoard = id => typeof Methodology !== 'undefined' && Methodology.isBoard(id);
+  function fillTemplates() {
+    const sel = document.getElementById('wz-tpl'); if(!sel) return;
+    const list = DB.listProjects().filter(p => !p.placeholder && isBoard(p.id) === board).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+    sel.textContent = '';
+    sel.appendChild(new Option('Em branco', ''));
+    list.forEach(p => sel.appendChild(new Option(p.name, p.id)));
+    document.getElementById('wz-tpl-wrap').style.display = list.length ? '' : 'none';
+    tplHint();
+  }
+  function plan() {
+    const src = document.getElementById('wz-tpl')?.value; if(!src) return null;
+    const today = Clock.iso(Clock.today()), start = board ? today : (document.getElementById('wz-start')?.value || today);
+    let n = 0; const stamp = Date.now().toString(36);
+    const p = TemplateClone.build({ backlog: DB.getForProject(src, 'backlog'), wbs: board ? [] : DB.getForProject(src, 'wbs'), risks: board ? [] : DB.getForProject(src, 'risks') }, { today, start, rid: pre => pre + stamp + (++n).toString(36) + Math.random().toString(36).slice(2, 4) });
+    p.config = DB.getForProject(src, 'agileConfig');
+    return p;
+  }
+  function tplHint() {
+    const h = document.getElementById('wz-tpl-hint'); if(!h) return;
+    const p = plan();
+    if(!p) { h.textContent = ''; return; }
+    const c = p.counts, parts = [[c.epics, 'épico(s)'], [c.items, 'item(ns)'], [c.deliveries, 'entrega(s)'], [c.tasks, 'subtarefa(s)'], [c.risks, 'risco(s)']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]);
+    h.textContent = parts.length ? 'Vai copiar: ' + parts.join(', ') + '. Sem pessoas, andamento, horas, custos nem bugs.' : 'Este não tem nada para copiar (ou ainda não foi carregado neste navegador): escolha outro ou comece em branco.';
+  }
+  // Grava a cópia no projeto recém-criado (já ativo): espera o projeto existir na nuvem antes dos filhos
+  async function applyPlan(id, p) {
+    try {
+      if(typeof Cloud !== 'undefined') await Cloud.flush();
+      if(p.config && p.config.cols) { const c = { ...(DB.get('agileConfig') || {}), ...p.config }; DB.set('agileConfig', c); if(typeof Cloud !== 'undefined') Cloud.pushProjectSetting(id, 'agileConfig', c); if(typeof Agile !== 'undefined' && Agile.resetCache) Agile.resetCache(); }
+      if(p.wbs.length) {
+        DB.set('wbs', p.wbs);
+        if(typeof Cloud !== 'undefined') { p.wbs.forEach(m => Cloud.pushWbsModule(m)); await Cloud.flush(); p.wbs.forEach(m => m.children.forEach(t => Cloud.pushWbsTask(m.id, t))); }
+        if(typeof WBS !== 'undefined') { WBS.resetCache(); WBS.render(); }
+      }
+      if(p.risks.length) Risks.addMany(p.risks);
+      if(p.backlog.length) await Agile.addTemplate(p.backlog);
+      const c = p.counts, n = c.epics + c.items + c.deliveries + c.tasks + c.risks;
+      Trail.log('Criado a partir de um modelo: ' + n + ' registro(s) copiados', Auth.getName(), 'Importado', 'b-acc');
+      T.show('✅ Estrutura copiada: ' + n + ' registro(s). Agora defina responsáveis e datas.', 6000);
+    } catch(e) { console.warn('Modelo: falha ao copiar', e); T.show('❌ O projeto foi criado, mas a cópia da estrutura falhou. Importe os itens ou tente de novo.', 8000); }
   }
   function close() {
     const m = document.getElementById('modal-new-project');
@@ -25428,12 +25660,13 @@ const Wizard = (() => {
     // Evita criar de novo o que já existe (a tela só confirma depois; sem este aviso, quem não vê o projeto novo cria outro)
     const twin = (typeof DB !== 'undefined' ? DB.listProjects() : []).find(p => sameName(p.name, name));
     if(twin && !confirm('Já existe ' + (typeof Methodology !== 'undefined' && Methodology.isBoard(twin.id) ? 'o quadro' : 'o projeto') + ' "' + twin.name + '".\n\nClique OK para criar mais um com este nome, ou Cancelar para voltar.')) { T.show('Nada foi criado — já existe "' + twin.name + '".'); return; }
+    const tpl = plan(); // lê a origem antes de trocar o projeto ativo
     const cb = after; close();
     const id = DB.createProject(name, client, area);
     if(id && cb && method !== 'quadro') {
       if(typeof Methodology !== 'undefined') Methodology.set(method, { silent: true });
       T.show('✅ Projeto "' + name + '" criado! Agora o Dr. PMO aplica os seus documentos a ele.', 5000);
-      try { cb(id, method); } catch(e) { R.go('dashboard'); }
+      Promise.resolve(tpl ? applyPlan(id, tpl) : null).then(() => { try { cb(id, method); } catch(e) { R.go('dashboard'); } });
       return;
     }
     if(id) {
@@ -25453,9 +25686,10 @@ const Wizard = (() => {
         T.show('✅ Projeto "' + name + '" criado e ativo! Repositório vazio — adicione documentos para habilitar a IA.', 5000);
         R.go('dashboard');
       }
+      if(tpl) applyPlan(id, tpl);
     }
   }
-  return { open, close, next, back, create, sameName };
+  return { open, close, next, back, create, sameName, tplHint };
 })();
 </script>
 

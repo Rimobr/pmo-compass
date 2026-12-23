@@ -2,6 +2,9 @@
 
 Gerado do Git por `node scripts/build-changelog.mjs` (nunca editar à mão). Cada linha é um commit publicado; a data é a do commit.
 
+## 2.115.0 — 2026-12-22
+- Importacao de Jira, Azure DevOps, Trello e MS Project; correcoes de seguranca e de tela; bateria com acompanhamento
+
 ## 2.114.1 — 2026-12-22
 - Link de status usa os cards quando nao ha cronograma, sem afirmar entregas em dia sem dados; endereco revogado sai da caixa
 

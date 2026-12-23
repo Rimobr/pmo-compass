@@ -386,3 +386,13 @@ Skills: usar `boas-praticas-desenvolvimento` (e `padrao-telas` quando houver tel
 - A janela "Importar Dados" (a mesma da planilha) reconhece **Jira** (CSV), **Azure DevOps** (CSV), **Trello** (JSON do quadro) e **MS Project** (XML; `.mpp` não é lido). O módulo puro `services/tool-import` só **converte** para a tabela da importação e avisa o que ajustou; prévia, validação e gravação continuam em `services/sheet-import`.
 - Bug sem item pai não é descartado: fica ligado à história "Bugs importados sem item pai", com aviso. Situação não reconhecida entra como "A fazer" e é listada. E-mail do responsável é removido; arquivados do Trello ficam de fora; épico entra como História.
 - Ferramenta nova = um conversor no módulo e um teste em `toolimport`.
+
+## Previsão por simulação (22/12/2026, 2.116.0)
+- Controle de Cards → Evolução das Entregas → "Quando Termina o Que Está Aberto" (`services/delivery-forecast`, puro, semente fixa): 5.000 simulações sorteando as últimas até 12 semanas reais (semana sem entrega = zero); datas para 50/70/85/95%; a de 85% é a prometível; data desejada opcional mostra a chance e quantos cards cabem, com como corrigir e mitigar. Segue os filtros da aba. Menos de 4 semanas ou 5 concluídos = "sem dados". Não considera cards que ainda vão entrar.
+
+## Projeto-modelo (22/12/2026, 2.117.0)
+- Em Novo Projeto e Novo Quadro, "Começar a Partir de" copia só a **estrutura** de um existente do mesmo tipo (`services/template-clone`): épicos, histórias e tarefas, cronograma deslocado para o novo início (com predecessoras), riscos reabertos e colunas do quadro. **Nunca** pessoas, situação, sprint, avanço, datas reais, horas, custos, comentários, anexos ou bugs. A tela diz antes o que vai copiar.
+- Ordem de gravação: projeto → (flush) → épicos → (flush) → itens; entregas → (flush) → subtarefas.
+
+## Valor entregue (22/12/2026, 2.118.0)
+- Painel Executivo → "Valor Entregue em 90 Dias" (`services/value-measure`, puro): últimos 90 dias contra os 90 anteriores, em todos os projetos: cards concluídos, dias até concluir, entregas que voltaram, dias para resolver impedimento, riscos encerrados; detalhe por projeto e "como corrigir" o que piorou. Medianas e percentual pedem 3 casos; sem base = "sem dados". Não estima dinheiro.
