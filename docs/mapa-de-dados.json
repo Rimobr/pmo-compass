@@ -323,6 +323,22 @@
       "personal": false,
       "clearProject": "apaga",
       "resetAll": "apaga"
+    },
+    "chat_channels": {
+      "domain": "Mensagens",
+      "desc": "Canais do Teams e do Slack: endereço do webhook (segredo, sem leitura pelo cliente), avisos e projetos escolhidos, último envio.",
+      "scope": "sistema",
+      "personal": false,
+      "clearProject": "não se aplica",
+      "resetAll": "apaga"
+    },
+    "chat_outbox": {
+      "domain": "Mensagens",
+      "desc": "Fila de avisos para o Teams e o Slack (título e detalhe do evento); apagada após 30 dias.",
+      "scope": "sistema",
+      "personal": false,
+      "clearProject": "não se aplica",
+      "resetAll": "apaga"
     }
   },
   "localKeys": {
@@ -570,6 +586,11 @@
       "desc": "Mostra a situação do projeto a quem tem um link válido (sem conta, sem R$ e sem nomes de pessoas); conta o acesso.",
       "segredos": "chave de serviço do Supabase",
       "quemChama": "a página status.html, sem login"
+    },
+    "chat-notify": {
+      "desc": "Publica os avisos e o resumo diário no Teams e no Slack; teste pelo Administrador. Sem valores em R$ nem dados pessoais.",
+      "segredos": "chave de serviço do Supabase, CRON_SECRET",
+      "quemChama": "o agendador (a cada 2 min) e a tela do Administrador"
     }
   },
   "logs": {
@@ -588,6 +609,10 @@
     "Logs do Supabase (painel)": {
       "desc": "Auth, banco e funções de borda.",
       "apagavel": "gerenciado pelo Supabase"
+    },
+    "`chat_outbox` (nuvem)": {
+      "desc": "Avisos enviados ao Teams e ao Slack.",
+      "apagavel": "sim: some sozinho em 30 dias ou no \"Apagar toda a base\""
     }
   },
   "config": {

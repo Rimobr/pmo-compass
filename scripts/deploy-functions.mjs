@@ -24,7 +24,7 @@ const ref = process.env.PROJECT_REF || (existsSync(join(root, 'supabase/.temp/pr
 
 // Funções chamadas por quem NÃO tem JWT do Supabase (a Meta, o agendador, o clique no e-mail) se protegem sozinhas
 // (assinatura HMAC, CRON_SECRET, token assinado). As demais exigem o JWT do usuário.
-const PUBLIC = new Set(['wa-webhook', 'notify-dispatch', 'notify-digest', 'notify-unsub', 'status-view']);
+const PUBLIC = new Set(['wa-webhook', 'notify-dispatch', 'notify-digest', 'notify-unsub', 'status-view', 'chat-notify']);
 const SECRET_KEYS = ['WA_ACCESS_TOKEN', 'WA_PHONE_NUMBER_ID', 'WA_APP_SECRET', 'WA_VERIFY_TOKEN', 'WA_TEMPLATE_CONFIRM', 'WA_TEMPLATE_ALERT', 'RESEND_API_KEY', 'EMAIL_FROM', 'CRON_SECRET'];
 
 const argv = process.argv.slice(2);

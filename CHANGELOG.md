@@ -2,6 +2,9 @@
 
 Gerado do Git por `node scripts/build-changelog.mjs` (nunca editar à mão). Cada linha é um commit publicado; a data é a do commit.
 
+## 2.118.0 — 2026-12-22
+- Previsao de entrega por simulacao, projetos-modelo e valor entregue em 90 dias; correcoes de acessibilidade e de largura no celular
+
 ## 2.115.0 — 2026-12-22
 - Importacao de Jira, Azure DevOps, Trello e MS Project; correcoes de seguranca e de tela; bateria com acompanhamento
 

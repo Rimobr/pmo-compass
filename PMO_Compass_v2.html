@@ -20,7 +20,7 @@ window.BRAND = {
   name: 'PMO Compass',
   shortName: 'PMO Compass',
   tagline: 'Gestão de projetos com IA para apoio à decisão',
-  version: '2.118.0'
+  version: '2.119.0'
 };
 document.title = BRAND.name;
 document.querySelector('meta[name="description"]').setAttribute('content', BRAND.name + ' — ' + BRAND.tagline);
@@ -1988,14 +1988,13 @@ body.icons-failed i[data-fb]::before{
     <div class="set-row"><div><div class="set-lbl">Status report semanal automático <span class="badge b-amb" style="margin-left:4px">Versão futura</span></div><div class="set-sub">Geração e envio agendados (toda segunda às 08h) sem precisar abrir o app — depende de um processo de servidor ainda não construído (roadmap P7)</div></div><div class="toggle" role="switch" aria-checked="false" aria-disabled="true" tabindex="-1" aria-label="Status report semanal automático — versão futura, indisponível" style="opacity:.4;cursor:not-allowed" onclick="T.show('🔒 Versão futura — depende de um processo agendado no servidor (roadmap P7), ainda não construído.')"></div></div>
     <div class="set-row"><div><div class="set-lbl">Lembrete de decisões pendentes</div><div class="set-sub">Mostra no Dashboard quando uma decisão fica mais de 5 dias sem ação (você precisa abrir o app)</div></div><div class="toggle" role="switch" aria-checked="false" tabindex="0" aria-label="Lembrete de decisões pendentes" data-pref="pendingDecisionReminder" onclick="ToggleSwitch.flip(this)" onkeydown="ToggleSwitch.key(event,this)"></div></div>
   </div>
+  <div id="chat-root" style="margin-top:12px"></div>
   <div id="settings-panel-msg" style="display:none">
     <div id="msg-root"></div>
   </div>
   <div class="card">
     <div class="lbl"><i class="ti ti-plug"></i>Integrações</div>
     <div class="set-row"><div><div class="set-lbl">Google Drive</div><div class="set-sub">Indexar documentos automaticamente de uma pasta do Drive</div></div><button class="btn btn-sm" data-perm="settings" onclick="T.show('🔒 Versão futura — exige registrar um app OAuth no Google Cloud (fora do escopo desta instância por enquanto).')"><i class="ti ti-plug"></i>Em Breve</button></div>
-    <div class="set-row"><div><div class="set-lbl">Microsoft Teams</div><div class="set-sub">Enviar status report e alertas via canal do Teams</div></div><button class="btn btn-sm" data-perm="settings" onclick="T.show('Em Breve — Microsoft Teams')"><i class="ti ti-plug"></i>Em breve</button></div>
-    <div class="set-row"><div><div class="set-lbl">Slack</div><div class="set-sub">Receber decisões e alertas no canal do Slack</div></div><button class="btn btn-sm" data-perm="settings" onclick="T.show('Em Breve — Slack')"><i class="ti ti-plug"></i>Em breve</button></div>
   </div>
   </div><!-- /settings-panel-comunic -->
 
@@ -5897,6 +5896,8 @@ const Cloud = (() => {
         const { error } = await client.from(t).delete().not(t === 'message_recipient_projects' ? 'recipient_id' : 'id', 'is', null);
         if(error) throw new Error(t + ': ' + error.message);
       }
+      // Canais do Teams e Slack (o endereço é segredo do servidor; a fila de avisos sai junto)
+      for(const kind of ['slack', 'teams']) { const { error } = await client.rpc('chat_channel_delete', { p_kind: kind }); if(error && !/chat_channel_delete/.test(error.message)) throw new Error('chat_channels: ' + error.message); }
       // Os projetos em si (o acesso das pessoas a eles sai junto). Sem isto, os projetos de demonstração voltavam na próxima abertura.
       const { error: pErr } = await client.from('projects').delete().not('id', 'is', null);
       if(pErr) throw new Error('projects: ' + pErr.message);
@@ -5913,6 +5914,21 @@ const Cloud = (() => {
     const { data, error } = await client.from('status_links').select('id,label,sections,created_at,expires_at,revoked_at,views,last_viewed_at').eq('project_id', projectId).order('created_at', { ascending:false }).limit(50);
     return error ? { error: error.message } : { data: data || [] };
   }
+  async function listChatChannels() {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { data, error } = await client.rpc('chat_channel_list');
+    return error ? { error: error.message } : { rows: data || [] };
+  }
+  async function saveChatChannel(c) {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { error } = await client.rpc('chat_channel_save', { p_kind: c.kind, p_url: c.url, p_enabled: c.enabled, p_events: c.events, p_projects: c.projects });
+    return error ? { error: error.message } : {};
+  }
+  async function deleteChatChannel(kind) {
+    if(!client || !session) return { error: 'Não conectado.' };
+    const { error } = await client.rpc('chat_channel_delete', { p_kind: kind });
+    return error ? { error: error.message } : {};
+  }
   async function createStatusLink(row) {
     if(!client || !session) return { error: 'Não conectado.' };
     const { data, error } = await client.from('status_links').insert(row).select('id').single();
@@ -5928,7 +5944,7 @@ const Cloud = (() => {
     if(!client || !session) return null;
     try { const { data, error } = await client.functions.invoke(name, { body }); if(error) { try { console.warn('Cloud.invoke ' + name + ': ' + (error.message || error)); } catch(e2) { /* sem console */ } return null; } return data; } catch(e) { try { console.warn('Cloud.invoke ' + name + ': ' + (e && e.message || e)); } catch(e2) { /* sem console */ } return null; }
   }
-  return { listStatusLinks, createStatusLink, revokeStatusLink, invoke, load, configure, disconnect, setUse, isConfigured, isSignedIn, getEmail, sessionStart, authProvider, renewSession, getUserId, listProfiles, projectContacts, joinTeam, myOpenItems, openItemsForManagers, updateUserRole, setProjectManager, listAccessProfiles, saveAccessProfile, deleteAccessProfile, setMemberUser, deleteProject,
+  return { listChatChannels, saveChatChannel, deleteChatChannel, listStatusLinks, createStatusLink, revokeStatusLink, invoke, load, configure, disconnect, setUse, isConfigured, isSignedIn, getEmail, sessionStart, authProvider, renewSession, getUserId, listProfiles, projectContacts, joinTeam, myOpenItems, openItemsForManagers, updateUserRole, setProjectManager, listAccessProfiles, saveAccessProfile, deleteAccessProfile, setMemberUser, deleteProject,
     pullPortfolio, reassignItems, compassDigest, myWorkload, saveAiKey, deleteAiKey, getAiKeyStatus, sendAi, updateOwnName, doSignIn, doSignInSSO, createAccount, resetPassword, changeOwnPassword, ensureTeamMember, withdrawWhatsapp, projectTeam, notifyProject, listNotices, markNoticesRead, hoursSummary, uploadItemFile, itemFileUrl, wipeLocalData, localKeysToWipe, manageUsers, personDetails, listSkillCatalog, resolveSkills, listReviews, saveReview, listTeamLinks, listTeamNames, pendingWork, reassignWork, mustChangePassword, finishFirstPassword, getMyDetails, markOnboarded, saveMyDetails, signOut, pullAll, flush,
     pushWbsModule, pushWbsTask, deleteWbsModule, deleteWbsTask,
     pushTeamMember, deleteTeamMember, fetchTeamMember, syncAllTeamMembers,
@@ -8842,6 +8858,7 @@ const SettingsTabs = (() => {
     const bar = document.querySelector('.settings-tabs'); if(bar) bar.style.display = ok.length ? '' : 'none';
     TABS.forEach(t => { const b = document.getElementById('stab-' + t); if(b) b.style.display = allowed(t) ? '' : 'none'; });
     if(tab === 'comunic' && typeof Messaging !== 'undefined') Messaging.render();
+    if(tab === 'comunic' && typeof ChatChannels !== 'undefined') ChatChannels.render();
     if(tab === 'relat' && typeof Reports !== 'undefined') Reports.builderRender();
     TABS.forEach(t => {
       const panel = document.getElementById('settings-panel-' + t);
@@ -19389,6 +19406,56 @@ const ValueMeasure = (() => {
     return { days: span, rows };
   }
   return { compute };
+})();
+</script>
+
+<!-- ■ MODULE: pages/chat-channels ─ Configurações › Comunicação: avisos no Teams e no Slack. O endereço do canal é segredo: vai para o servidor e nunca volta para a tela. -->
+<script data-module="pages/chat-channels">
+const ChatChannels = (() => {
+  const EVENTS = [['decisao_critica', 'Decisão crítica pendente'], ['farol_vermelho', 'Projeto entrou em risco'], ['resumo_diario', 'Resumo diário (dias úteis, 8h)'], ['risco_alto', 'Risco crítico registrado']];
+  const KINDS = [['slack', 'Slack', 'No Slack, crie um app com “Incoming Webhooks”, escolha o canal e copie o endereço (começa com https://hooks.slack.com/services/).'],
+    ['teams', 'Teams', 'No Teams, abra o canal → ⋯ → Fluxos de trabalho → “Quando uma solicitação de webhook do Teams é recebida” e copie o endereço.']];
+  const el = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const check = (id, value, label, on) => '<label class="sm-check"><input type="checkbox" data-' + id + ' value="' + esc(value) + '"' + (on ? ' checked' : '') + '> ' + esc(label) + '</label>';
+  function card(k, name, how, c, projects) {
+    const state = !c ? '<span class="badge b-neu">não configurado</span>' : c.last_error ? '<span class="badge b-red">falhou</span>' : c.enabled ? '<span class="badge b-grn">ligado</span>' : '<span class="badge b-neu">desligado</span>';
+    return '<div class="card" id="chat-' + k + '" style="margin-bottom:12px"><div class="lbl">Avisos no ' + name + ' ' + state + '<span class="help-q" data-help="' + esc(how + ' O sistema publica no canal o que você marcar, só dos projetos escolhidos, sem valores em R$ e sem dados pessoais. Quem lê o canal passa a ver esses nomes.') + '" onclick="event.stopPropagation();HelpTip.toggle(this)">?</span></div>'
+      + (c && c.last_error ? '<div class="c-wa" role="status" style="margin-bottom:8px">' + esc(c.last_error) + ' <b>Como corrigir:</b> gere um novo endereço no ' + name + ', cole abaixo e clique em Salvar e Testar.</div>' : '')
+      + '<label class="set-sub" for="chat-' + k + '-url">Endereço do canal (webhook)</label><input class="input" type="password" autocomplete="off" id="chat-' + k + '-url" placeholder="' + (c ? 'Já gravado. Deixe vazio para manter' : 'https://') + '">'
+      + '<div class="set-sub" style="margin-top:4px">' + esc(how) + '</div>'
+      + '<fieldset style="margin-top:10px;border:0;padding:0"><legend class="set-sub">Avisos</legend>' + EVENTS.map(e => check('ev', e[0], e[1], c ? c.events.includes(e[0]) : true)).join(' ') + '</fieldset>'
+      + '<fieldset style="margin-top:8px;border:0;padding:0"><legend class="set-sub">Projetos que aparecem no canal</legend>' + (projects.length ? projects.map(p => check('pr', p.id, p.name, !!c && c.projects.includes(p.id))).join(' ') : '<span class="set-sub">Nenhum projeto ainda.</span>') + '</fieldset>'
+      + '<label class="sm-check" style="margin-top:8px"><input type="checkbox" id="chat-' + k + '-on"' + (!c || c.enabled ? ' checked' : '') + '> Canal ligado</label>'
+      + '<div class="btn-row" style="margin-top:10px"><button class="btn btn-sm btn-acc" onclick="ChatChannels.save(\'' + k + '\')"><i class="ti ti-send"></i>Salvar e Testar</button>' + (c ? '<button class="btn btn-sm" onclick="ChatChannels.remove(\'' + k + '\')">Remover Canal</button>' : '') + '</div></div>';
+  }
+  async function render() {
+    const root = el('chat-root'); if(!root) return;
+    if(!Cloud.isSignedIn() || Auth.getRole() !== 'admin') { root.innerHTML = ''; return; }
+    const r = await Cloud.listChatChannels();
+    if(r.error) { root.innerHTML = '<div class="card"><div class="lbl">Avisos no Teams e no Slack</div><div class="set-sub">Não consegui carregar os canais: ' + esc(r.error) + '</div></div>'; return; }
+    const projects = DB.listProjects().filter(p => !p.placeholder).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+    root.innerHTML = KINDS.map(k => card(k[0], k[1], k[2], r.rows.find(x => x.kind === k[0]), projects)).join('');
+  }
+  async function save(kind) {
+    const box = el('chat-' + kind); if(!box) return;
+    const picked = attr => [...box.querySelectorAll('input[data-' + attr + ']:checked')].map(i => i.value);
+    const c = { kind, url: el('chat-' + kind + '-url').value.trim(), enabled: el('chat-' + kind + '-on').checked, events: picked('ev'), projects: picked('pr') };
+    if(!c.projects.length) { T.show('⚠️ Marque ao menos um projeto para o canal.'); return; }
+    if(!c.events.length) { T.show('⚠️ Marque ao menos um aviso.'); return; }
+    const r = await Cloud.saveChatChannel(c);
+    if(r.error) { T.show('❌ ' + r.error, 7000); return; }
+    const t = await Cloud.invokeFn('chat-notify', { action: 'test', kind });
+    T.show(t.error ? '⚠️ Salvo, mas o teste falhou: ' + t.error : '✅ Salvo. Veja a mensagem de teste no canal.', 7000);
+    render();
+  }
+  async function remove(kind) {
+    if(!await Dlg.ask({ title: 'Remover canal', message: 'O sistema deixa de publicar neste canal e apaga o endereço guardado. Para voltar, será preciso colar o endereço de novo.', ok: 'Remover', danger: true })) return;
+    const r = await Cloud.deleteChatChannel(kind);
+    T.show(r.error ? '❌ ' + r.error : '✅ Canal removido.');
+    render();
+  }
+  return { render, save, remove };
 })();
 </script>
 

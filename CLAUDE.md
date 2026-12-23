@@ -396,3 +396,8 @@ Skills: usar `boas-praticas-desenvolvimento` (e `padrao-telas` quando houver tel
 
 ## Valor entregue (22/12/2026, 2.118.0)
 - Painel Executivo → "Valor Entregue em 90 Dias" (`services/value-measure`, puro): últimos 90 dias contra os 90 anteriores, em todos os projetos: cards concluídos, dias até concluir, entregas que voltaram, dias para resolver impedimento, riscos encerrados; detalhe por projeto e "como corrigir" o que piorou. Medianas e percentual pedem 3 casos; sem base = "sem dados". Não estima dinheiro.
+
+## Avisos no Teams e no Slack (22/12/2026, 2.119.0)
+- Configurações → Comunicação (só Administrador): endereço do webhook, avisos (decisão crítica, projeto em risco, risco crítico, resumo diário nos dias úteis às 8h), projetos escolhidos (nenhum por padrão) e "Salvar e Testar".
+- O endereço é segredo: tabela `chat_channels` sem permissão para o cliente, gravação só por `chat_channel_save` (admin, auditada), a listagem não o devolve. Só hosts do Slack e do Teams (banco e função conferem). Mensagem sem R$ e sem dado pessoal, sem menção nem link forjado (`_shared/chat.mjs`).
+- Função `chat-notify` (publicada sem JWT; confere CRON_SECRET ou administrador), agendada a cada 2 min. Ordem de publicação: migração → função → app.

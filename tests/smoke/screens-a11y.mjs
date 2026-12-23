@@ -21,6 +21,7 @@ const SCENES = [
   ['Painel do Gerente (riscos críticos)', `R.go('mgrpanel'); MgrPanel.toggle('rsk')`, null],
   ['Painel da Diretoria (detalhe do cartão)', `R.go('board'); Board.drill('proj')`, null],
   ['Visão do PMO (detalhe do cartão)', `R.go('pmoview'); PmoView.drill('No prazo')`, null],
+  ['Configurações (Teams e Slack)', `const k = { s: Cloud.isSignedIn, l: Cloud.listChatChannels, r: Auth.getRole }; Cloud.isSignedIn = () => true; Auth.getRole = () => 'admin'; Cloud.listChatChannels = async () => ({ rows: [{ kind: 'slack', enabled: true, events: ['risco_alto'], projects: [], last_error: 'O canal respondeu 404.' }] }); R.go('settings'); SettingsTabs.show('comunic'); await ChatChannels.render(); Cloud.isSignedIn = k.s; Cloud.listChatChannels = k.l; Auth.getRole = k.r`, null],
   ['Painel Executivo (valor entregue)', `R.go('execview')`, null],
   ['Controle de Cards', `R.go('cardcontrol')`, null],
   ['Mensagem de Status (link para cliente)', `R.go('statusmsg'); document.getElementById('sl-card').classList.remove('hidden'); document.getElementById('sl-new').classList.remove('hidden'); document.getElementById('sl-list').innerHTML = '<div class="sl-item"><div><strong>Cliente</strong> · Ativo<small>Vence em 01/01/2027</small></div><button class="btn btn-sm">Revogar</button></div>'`, null],

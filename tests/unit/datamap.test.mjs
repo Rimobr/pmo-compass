@@ -33,6 +33,7 @@ test('"Apagar toda a base" apaga o que o mapa marca e preserva o resto', () => {
   for (const [n, m] of Object.entries(MAP.tables)) {
     const apaga = m.resetAll.startsWith('apaga');
     if (n === 'project_access') { assert.ok(apaga, n); continue; } // sai em cascata com o projeto
+    if (n === 'chat_channels' || n === 'chat_outbox') { assert.ok(apaga, n); assert.match(html, /client\.rpc\('chat_channel_delete'/); continue; } // apagados pela função do banco (a fila sai em cascata)
     assert.equal(doesDelete.has(n), apaga, `${n}: resetAll="${m.resetAll}" x código`);
   }
   for (const t of MESSAGES) assert.ok(schema.tables[t], t);

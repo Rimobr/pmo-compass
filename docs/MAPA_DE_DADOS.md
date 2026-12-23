@@ -93,6 +93,8 @@ Para que serve: saber, sem procurar no código, **o que o sistema guarda, onde, 
 | `message_recipient_projects` | Em quais projetos cada destinatário tem acesso. | pessoa | não | não se aplica | apaga | `recipient_id`, `project_id` |
 | `notification_outbox` | Fila de avisos a enviar. | sistema | não | não se aplica | apaga | `id`, `recipient_id`, `channel`, `event_type`, `project_id`, `title`, `detail`, `dedupe_key`, `status`, `attempts`, `last_error`, `scheduled_at`, `sent_at`, `created_at` |
 | `message_log` | Histórico do que foi enviado e perguntado (texto sem dados pessoais). | sistema | sim | não se aplica | apaga | `id`, `recipient_id`, `channel`, `direction`, `kind`, `external_id`, `body_redacted`, `project_ids`, `ai_provider`, `ai_ms`, `error`, `created_at` |
+| `chat_channels` | Canais do Teams e do Slack: endereço do webhook (segredo, sem leitura pelo cliente), avisos e projetos escolhidos, último envio. | sistema | não | não se aplica | apaga | `kind`, `url`, `enabled`, `events`, `projects`, `last_ok_at`, `last_error`, `last_digest_on`, `updated_by`, `updated_at` |
+| `chat_outbox` | Fila de avisos para o Teams e o Slack (título e detalhe do evento); apagada após 30 dias. | sistema | não | não se aplica | apaga | `id`, `kind`, `project_id`, `event`, `title`, `detail`, `dedupe_key`, `created_at`, `sent_at`, `attempts` |
 
 ### Execução ágil
 
@@ -177,6 +179,7 @@ Para que serve: saber, sem procurar no código, **o que o sistema guarda, onde, 
 | `wa-webhook` | Recebe as respostas do WhatsApp. | WA_APP_SECRET, WA_VERIFY_TOKEN | Meta (WhatsApp) |
 | `users-admin` | Criar usuário, nova senha, inativar, reativar e excluir contas. | chave de serviço do Supabase, RESEND_API_KEY, EMAIL_FROM | o app, Administrador |
 | `status-view` | Mostra a situação do projeto a quem tem um link válido (sem conta, sem R$ e sem nomes de pessoas); conta o acesso. | chave de serviço do Supabase | a página status.html, sem login |
+| `chat-notify` | Publica os avisos e o resumo diário no Teams e no Slack; teste pelo Administrador. Sem valores em R$ nem dados pessoais. | chave de serviço do Supabase, CRON_SECRET | o agendador (a cada 2 min) e a tela do Administrador |
 
 ## Registros (logs) e rastros
 
@@ -186,6 +189,7 @@ Para que serve: saber, sem procurar no código, **o que o sistema guarda, onde, 
 | `message_log` e `notification_outbox` (nuvem) | O que foi enviado e perguntado por WhatsApp/e-mail. | sim, no "Apagar toda a base" |
 | Trilha do projeto (`trail`, navegador) | Linha do tempo de ações do projeto (só no navegador, dentro de `pmo_db_v1…`). | sim, junto com os dados do projeto |
 | Logs do Supabase (painel) | Auth, banco e funções de borda. | gerenciado pelo Supabase |
+| `chat_outbox` (nuvem) | Avisos enviados ao Teams e ao Slack. | sim: some sozinho em 30 dias ou no "Apagar toda a base" |
 
 ## Configurações fora do banco
 
